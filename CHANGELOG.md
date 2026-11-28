@@ -44,6 +44,11 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   importing ubelt during ordinary kwconf startup or registering a global
   typename handler that could match unrelated classes named ``Config``.
 ### Fixed
+* Accept mixed underscore/hyphen spellings at every separator of CLI long
+  options and modal commands, including aliases. Resolve equivalent spellings
+  by argument/command identity rather than counting registered aliases.
+  Shell completion preserves the typed prefix and uses its most recent name
+  separator for the remaining suffix, without registering permutations.
 * Write shell completion hooks and new startup-file blocks with LF line
   endings on all platforms. Exercise Bash shell code via stdin instead of
   a multiline command-line argument for compatibility with Git for Windows.

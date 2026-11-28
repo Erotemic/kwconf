@@ -732,6 +732,7 @@ class ModalCLI(metaclass=MetaModalCLI):
         fuzzy_hyphens = (
             own_fuzzy if (fuzzy_hyphens is None or fuzzy_hyphens) else 0
         )
+        setattr(parser, '_kwconf_fuzzy_hyphens', bool(fuzzy_hyphens))
         own_short_clusters = getattr(self, '__short_alias_clusters__', True)
         short_alias_clusters = (
             own_short_clusters

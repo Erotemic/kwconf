@@ -284,6 +284,9 @@ def test_real_argcomplete_fuzzy_options(tmp_path):
                 'data_set', alias=['directory'], choices=['data_set', 'data-set']
             )
             outlier: int = 0
+            some_flag_name_get = kwconf.Value(
+                'data_set', choices=['data_set', 'data-set']
+            )
             enable_cache = kwconf.Flag(True)
 
         DemoConfig.cli(argv=[], autocomplete=True, special_options=False)
@@ -299,6 +302,15 @@ def test_real_argcomplete_fuzzy_options(tmp_path):
         'prog --no-enable-': {'--no-enable-cache'},
         'prog --output_dir da': {'data_set', 'data-set'},
         'prog --output-dir da': {'data_set', 'data-set'},
+        'prog --some': {'--some_flag_name_get'},
+        'prog --some-flag': {'--some-flag-name-get'},
+        'prog --some_flag-name': {'--some_flag-name-get'},
+        'prog --some-flag_name': {'--some-flag_name_get'},
+        'prog --some_flag-name_get da': {'data_set', 'data-set'},
+        'prog --some_flag-name_get=da': {
+            '--some_flag-name_get=data_set', '--some_flag-name_get=data-set'
+        },
+        'prog --no_enable-': {'--no_enable-cache'},
     }
     for command, expected in cases.items():
         results = _run_real_argcomplete_subprocess(tmp_path, command, source)
@@ -311,7 +323,7 @@ def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
 
         class Build(kwconf.Config):
             __command__ = 'build_project'
-            __alias__ = ['compile_project']
+            __alias__ = ['compile_project', 'make-project-now']
             output_dir: str = 'out'
 
             @classmethod
@@ -320,6 +332,7 @@ def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
 
         class Tools(kwconf.ModalCLI):
             __command__ = 'project_tools'
+            __alias__ = ['project_tool_suite']
             __subconfigs__ = [Build]
 
         class DemoCLI(kwconf.ModalCLI):
@@ -328,14 +341,17 @@ def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
         DemoCLI.main(argv=[], autocomplete=True)
     '''
     cases = {
-        'prog project': {'project_tools'},
-        'prog project-': {'project-tools'},
+        'prog project': {'project_tools', 'project_tool_suite'},
+        'prog project-': {'project-tools', 'project-tool-suite'},
         'prog project-tools build': {'build_project'},
         'prog project_tools build-': {'build-project'},
         'prog project-tools compile': {'compile_project'},
         'prog project-tools compile-': {'compile-project'},
         'prog project-tools build-project --out': {'--output_dir'},
         'prog project_tools compile-project --output-': {'--output-dir'},
+        'prog project_tool-': {'project_tool-suite'},
+        'prog project_tool-suite make_project-': {'make_project-now'},
+        'prog project_tool-suite make_project-now --out': {'--output_dir'},
     }
     for command, expected in cases.items():
         results = _run_real_argcomplete_subprocess(tmp_path, command, source)
@@ -368,3 +384,25 @@ def test_real_argcomplete_fuzzy_optout(tmp_path):
     for command, expected in cases.items():
         results = _run_real_argcomplete_subprocess(tmp_path, command, source)
         assert {item.strip() for item in results} == expected, command
+
+
+def test_completion_does_not_merge_distinct_normalized_names():
+    from kwconf._argcomplete import _complete_fuzzy_candidates
+    from kwconf.argparse_ext import ExtendedArgumentParser
+
+    parser = ExtendedArgumentParser()
+    parser.add_argument('--some_flag_name')
+    parser.add_argument('--some-flag-name')
+    owners = parser._option_string_actions
+
+    def complete(prefix):
+        return [
+            name
+            for name, _ in _complete_fuzzy_candidates(
+                list(owners), owners, prefix, options=True
+            )
+        ]
+
+    assert complete('--some') == ['--some_flag_name', '--some-flag-name']
+    assert complete('--some_') == ['--some_flag_name']
+    assert complete('--some_flag-') == []
