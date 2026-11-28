@@ -1764,13 +1764,9 @@ def _read_argv(
         parser = self._argparse(special_options=special_options)
 
     if autocomplete:
-        try:
-            import argcomplete as argcomplete_mod
-        except ImportError:
-            if autocomplete != 'auto':
-                raise
-        else:
-            argcomplete_mod.autocomplete(parser)
+        from kwconf._argcomplete import handle_autocomplete
+
+        handle_autocomplete(parser, autocomplete)
 
     try:
         from kwconf import argparse_ext

@@ -40,6 +40,10 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   importing ubelt during ordinary kwconf startup or registering a global
   typename handler that could match unrelated classes named ``Config``.
 ### Fixed
+* Shell completion suggests one spelling per fuzzy underscore/hyphen option
+  or subcommand, preferring the declared spelling when both match the typed
+  prefix. Alternate spellings remain accepted and completable when their
+  prefix is typed. Distinct aliases and value choices are unaffected.
 * Annotation introspection now normalizes PEP 585 generic aliases before the
   plain-runtime-class fast path. This restores Python 3.10 behavior for
   ``list[T]`` / optional-container coercion and validation while retaining the

@@ -764,6 +764,9 @@ class ModalCLI(metaclass=MetaModalCLI):
             metavar=_metavar,
         )
 
+        # Completion must honor the effective policy at each modal level.
+        setattr(command_subparsers, '_kwconf_fuzzy_hyphens', bool(fuzzy_hyphens))
+
         # group_to_subparser = {}
         # for group, cmdinfos in group_to_cmdinfos.items():
         #     ...
@@ -903,23 +906,10 @@ class ModalCLI(metaclass=MetaModalCLI):
     build_parser = argparse
 
     def _handle_autocomplete(self, parser, autocomplete='auto'):
-        _argcomplete: Any = None
         if autocomplete:
-            try:
-                import importlib
+            from kwconf._argcomplete import handle_autocomplete
 
-                _argcomplete = importlib.import_module('argcomplete')
-                # Need to run: "$(register-python-argcomplete xdev)"
-                # or activate-global-python-argcomplete --dest=-
-                # activate-global-python-argcomplete --dest ~/.bash_completion.d
-                # To enable this.
-            except ImportError:
-                _argcomplete = None
-                if autocomplete != 'auto':
-                    raise
-
-        if _argcomplete is not None:
-            _argcomplete.autocomplete(parser)
+            handle_autocomplete(parser, autocomplete)
 
     @class_or_instancemethod  # type: ignore
     def main(

@@ -61,6 +61,7 @@ def _run_real_argcomplete_subprocess(tmp_path, command, source):
     pytest.importorskip('argcomplete')
 
     output_fpath = tmp_path / 'argcomplete-output.txt'
+    output_fpath.unlink(missing_ok=True)
     env = os.environ.copy()
     env.update(
         {
@@ -272,3 +273,98 @@ def test_real_argcomplete_modal_commands_and_options(tmp_path):
         source,
     )
     assert any(item.strip() == '--target' for item in option_results)
+
+
+def test_real_argcomplete_fuzzy_options(tmp_path):
+    source = r'''
+        import kwconf
+
+        class DemoConfig(kwconf.Config):
+            output_dir = kwconf.Value(
+                'data_set', alias=['directory'], choices=['data_set', 'data-set']
+            )
+            outlier: int = 0
+            enable_cache = kwconf.Flag(True)
+
+        DemoConfig.cli(argv=[], autocomplete=True, special_options=False)
+    '''
+    cases = {
+        'prog --output': {'--output_dir'},
+        'prog --output_': {'--output_dir'},
+        'prog --output-': {'--output-dir'},
+        'prog --out': {'--output_dir', '--outlier'},
+        'prog --dir': {'--directory'},
+        'prog --enable': {'--enable_cache'},
+        'prog --no-enable': {'--no-enable_cache'},
+        'prog --no-enable-': {'--no-enable-cache'},
+        'prog --output_dir da': {'data_set', 'data-set'},
+        'prog --output-dir da': {'data_set', 'data-set'},
+    }
+    for command, expected in cases.items():
+        results = _run_real_argcomplete_subprocess(tmp_path, command, source)
+        assert {item.strip() for item in results} == expected, command
+
+
+def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
+    source = r'''
+        import kwconf
+
+        class Build(kwconf.Config):
+            __command__ = 'build_project'
+            __alias__ = ['compile_project']
+            output_dir: str = 'out'
+
+            @classmethod
+            def main(cls, argv=None, **kwargs):
+                raise AssertionError('completion must not dispatch')
+
+        class Tools(kwconf.ModalCLI):
+            __command__ = 'project_tools'
+            __subconfigs__ = [Build]
+
+        class DemoCLI(kwconf.ModalCLI):
+            __subconfigs__ = [Tools]
+
+        DemoCLI.main(argv=[], autocomplete=True)
+    '''
+    cases = {
+        'prog project': {'project_tools'},
+        'prog project-': {'project-tools'},
+        'prog project-tools build': {'build_project'},
+        'prog project_tools build-': {'build-project'},
+        'prog project-tools compile': {'compile_project'},
+        'prog project-tools compile-': {'compile-project'},
+        'prog project-tools build-project --out': {'--output_dir'},
+        'prog project_tools compile-project --output-': {'--output-dir'},
+    }
+    for command, expected in cases.items():
+        results = _run_real_argcomplete_subprocess(tmp_path, command, source)
+        assert {item.strip() for item in results} == expected, command
+
+
+def test_real_argcomplete_fuzzy_optout(tmp_path):
+    source = r'''
+        import kwconf
+
+        class Build(kwconf.Config):
+            __command__ = 'build_project'
+            __alias__ = ['build-project']
+            output_dir = kwconf.Value('out', alias=['output-dir'])
+
+            @classmethod
+            def main(cls, argv=None, **kwargs):
+                raise AssertionError('completion must not dispatch')
+
+        class DemoCLI(kwconf.ModalCLI):
+            __fuzzy_hyphens__ = False
+            __subconfigs__ = [Build]
+
+        DemoCLI.main(argv=[], autocomplete=True)
+    '''
+    cases = {
+        'prog build': {'build_project', 'build-project'},
+        'prog build-project --out': {'--output_dir', '--output-dir'},
+    }
+    for command, expected in cases.items():
+        results = _run_real_argcomplete_subprocess(tmp_path, command, source)
+        assert {item.strip() for item in results} == expected, command
