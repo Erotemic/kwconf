@@ -199,11 +199,11 @@ def _install_shell_hook(shell):
         raise RuntimeError(f'Refusing to replace unmanaged file {hook}.')
     if old_code != code:
         hook.parent.mkdir(parents=True, exist_ok=True)
-        hook.write_text(code, encoding='utf-8')
+        hook.write_text(code, encoding='utf-8', newline='\n')
     if updated != original:
         rcfile.parent.mkdir(parents=True, exist_ok=True)
         # Append rather than rewriting the user's startup file.
-        with rcfile.open('a', encoding='utf-8') as file:
+        with rcfile.open('a', encoding='utf-8', newline='\n') as file:
             file.write(updated[len(original):])
     return hook, rcfile
 

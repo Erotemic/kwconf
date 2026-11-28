@@ -44,6 +44,9 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   importing ubelt during ordinary kwconf startup or registering a global
   typename handler that could match unrelated classes named ``Config``.
 ### Fixed
+* Write shell completion hooks and new startup-file blocks with LF line
+  endings on all platforms. Exercise Bash shell code via stdin instead of
+  a multiline command-line argument for compatibility with Git for Windows.
 * Shell completion suggests one spelling per fuzzy underscore/hyphen option
   or subcommand, preferring the declared spelling when both match the typed
   prefix. Alternate spellings remain accepted and completable when their

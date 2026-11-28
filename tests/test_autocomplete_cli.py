@@ -53,6 +53,9 @@ def test_install_is_idempotent(shell_home, monkeypatch, capsys, shell):
     assert content.count(setup._START) == 1
     assert setup._rc_block(hook) in content
     assert hook.is_file()
+    # Shell scripts must use LF, including when written by Windows Python.
+    assert b'\r\n' not in hook.read_bytes()
+    assert b'\r\n' not in rcfile.read_bytes()
     assert KwconfModal.main(argv=cmd) == 0
     assert rcfile.read_text(encoding='utf-8') == content
     capsys.readouterr()
@@ -108,24 +111,34 @@ def test_install_does_not_modify_system_python(monkeypatch):
         setup._install_backend()
 
 
-def test_real_shellcode_registers_global_bash_completion(shell_home, capsys):
+def test_real_shellcode_registers_global_bash_completion(
+    shell_home, capsys, monkeypatch
+):
     pytest.importorskip('argcomplete')
     bash = shutil.which('bash')
     if bash is None:
         pytest.skip('bash unavailable')
+    # Noninteractive Bash can source BASH_ENV even with --noprofile/--norc.
+    monkeypatch.delenv('BASH_ENV', raising=False)
+    monkeypatch.delenv('ZSH_VERSION', raising=False)
+    command = [bash, '--noprofile', '--norc', '-s']
     probe = subprocess.run(
-        [bash, '--noprofile', '--norc', '-c', 'complete -D -F probe'],
+        command,
+        input=b'complete -D -F probe && complete -p -D\n',
         capture_output=True,
     )
     if probe.returncode:
         pytest.skip('bash does not support global completion (requires 4.2+)')
     assert KwconfModal.main(argv=['autocomplete', 'shellcode']) == 0
     code = capsys.readouterr().out
+    # Pass shell code as LF-terminated bytes over stdin. In particular,
+    # avoid Windows CRT/MSYS quoting of the multiline -c argument and
+    # subprocess text-mode newline conversion on Windows.
     proc = subprocess.run(
-        [bash, '--noprofile', '--norc', '-c', code + '\ncomplete -p -D'],
-        check=True,
+        command,
+        input=(code + '\ncomplete -p -D\n').encode('utf-8'),
         capture_output=True,
-        text=True,
     )
-    assert '_python_argcomplete_global' in proc.stdout
+    assert proc.returncode == 0, proc.stderr.decode(errors='replace')
+    assert b'_python_argcomplete_global' in proc.stdout
     assert not list(shell_home.iterdir())
