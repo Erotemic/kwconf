@@ -65,10 +65,10 @@ def handle_autocomplete(parser, autocomplete):
                 candidates, parser._option_string_actions, options=True
             )
 
-        def _get_subparser_completions(self, action, cword_prefix):
-            candidates = super()._get_subparser_completions(action, cword_prefix)
-            if not getattr(action, '_kwconf_fuzzy_hyphens', True):
+        def _get_subparser_completions(self, parser, cword_prefix):
+            candidates = super()._get_subparser_completions(parser, cword_prefix)
+            if not getattr(parser, '_kwconf_fuzzy_hyphens', True):
                 return candidates
-            return _collapse_fuzzy_candidates(candidates, action.choices)
+            return _collapse_fuzzy_candidates(candidates, parser.choices)
 
     CompletionFinder()(parser)

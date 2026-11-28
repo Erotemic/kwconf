@@ -38,6 +38,9 @@ file = ["requirements/runtime.txt"]
 [tool.setuptools.dynamic.optional-dependencies.all]
 file = ["requirements/runtime.txt", "requirements/tests.txt", "requirements/optional.txt", "requirements/docs.txt", "requirements/linting.txt", "requirements/yaml.txt", "requirements/ubelt.txt"]
 
+[tool.setuptools.dynamic.optional-dependencies.autocomplete]
+file = ["requirements/autocomplete.txt"]
+
 [tool.setuptools.dynamic.optional-dependencies.docs]
 file = ["requirements/docs.txt"]
 
@@ -101,7 +104,7 @@ check_untyped_defs = true
 
 [tool.ty.rules]
 unused-type-ignore-comment = "ignore"
-unresolved-import = "ignore"
+import-not-found = "ignore"
 
 [tool.pytest.ini_options]
 addopts = "-p no:doctest --xdoctest --xdoctest-style=google --ignore-glob=setup.py --ignore-glob=dev --ignore-glob=docs"

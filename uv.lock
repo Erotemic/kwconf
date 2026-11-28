@@ -451,6 +451,9 @@ all = [
     { name = "ubelt" },
     { name = "xdoctest" },
 ]
+autocomplete = [
+    { name = "argcomplete" },
+]
 docs = [
     { name = "myst-parser", version = "4.0.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "myst-parser", version = "5.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
@@ -506,12 +509,16 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "argcomplete", marker = "python_full_version >= '3.8' and python_full_version < '3.11' and extra == 'all'", specifier = ">=3.0.5" },
+    { name = "argcomplete", marker = "python_full_version >= '3.8' and python_full_version < '3.11' and extra == 'autocomplete'", specifier = ">=3.0.5" },
     { name = "argcomplete", marker = "python_full_version >= '3.8' and python_full_version < '3.11' and extra == 'optional'", specifier = ">=3.0.5" },
     { name = "argcomplete", marker = "python_full_version == '3.11.*' and extra == 'all'", specifier = ">=3.3.0" },
+    { name = "argcomplete", marker = "python_full_version == '3.11.*' and extra == 'autocomplete'", specifier = ">=3.3.0" },
     { name = "argcomplete", marker = "python_full_version == '3.11.*' and extra == 'optional'", specifier = ">=3.3.0" },
     { name = "argcomplete", marker = "python_full_version == '3.12.*' and extra == 'all'", specifier = ">=3.5.2" },
+    { name = "argcomplete", marker = "python_full_version == '3.12.*' and extra == 'autocomplete'", specifier = ">=3.5.2" },
     { name = "argcomplete", marker = "python_full_version == '3.12.*' and extra == 'optional'", specifier = ">=3.5.2" },
     { name = "argcomplete", marker = "python_full_version >= '3.13' and extra == 'all'", specifier = ">=3.6.3" },
+    { name = "argcomplete", marker = "python_full_version >= '3.13' and extra == 'autocomplete'", specifier = ">=3.6.3" },
     { name = "argcomplete", marker = "python_full_version >= '3.13' and extra == 'optional'", specifier = ">=3.6.3" },
     { name = "coverage", marker = "python_full_version == '3.8.*' and extra == 'all'", specifier = ">=6.1.1" },
     { name = "coverage", marker = "python_full_version == '3.8.*' and extra == 'tests'", specifier = ">=6.1.1" },
@@ -594,7 +601,7 @@ requires-dist = [
     { name = "xdoctest", marker = "extra == 'all'", specifier = ">=1.1.5" },
     { name = "xdoctest", marker = "extra == 'tests'", specifier = ">=1.1.5" },
 ]
-provides-extras = ["all", "docs", "linting", "optional", "tests", "ubelt", "yaml"]
+provides-extras = ["all", "autocomplete", "docs", "linting", "optional", "tests", "ubelt", "yaml"]
 
 [package.metadata.requires-dev]
 dev = [

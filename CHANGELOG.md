@@ -7,6 +7,10 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+* Add ``kwconf autocomplete`` (status), ``kwconf autocomplete install``,
+  and ``kwconf autocomplete shellcode`` for optional global Bash/Zsh
+  completion, plus the lightweight ``kwconf[autocomplete]`` extra.
+
 * Add ``kwconf.validate_schema(MyConfig)`` as a typed, collision-free public
   entry point for checking class schema invariants. This is useful when a
   configuration declares a ``validate`` field; it preserves custom validator
@@ -44,6 +48,7 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   or subcommand, preferring the declared spelling when both match the typed
   prefix. Alternate spellings remain accepted and completable when their
   prefix is typed. Distinct aliases and value choices are unaffected.
+  Match argcomplete's subparser method parameter name for static typing.
 * Annotation introspection now normalizes PEP 585 generic aliases before the
   plain-runtime-class fast path. This restores Python 3.10 behavior for
   ``list[T]`` / optional-container coercion and validation while retaining the
