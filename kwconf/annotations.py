@@ -234,8 +234,13 @@ def get_class_namespace_annotations(namespace: Mapping):
     if annotations:
         return resolve_annotations(annotations, namespace)
 
+    # annotationlib is a Python 3.14+ stdlib module. An explicit version
+    # guard keeps the minimum-supported-Python type check honest and avoids
+    # a failed import on older interpreters for unannotated classes.
+    if sys.version_info < (3, 14):
+        return {}
     try:
-        import annotationlib  # type: ignore[import-not-found]
+        import annotationlib
     except Exception:
         return {}
 

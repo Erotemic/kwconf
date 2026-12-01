@@ -88,3 +88,34 @@ def test_pep585_generic_alias_origin_precedes_type_shortcut():
     assert ann.runtime_type_from_annotation(list[int]) is list
     assert ann.value_matches_annotation([1, 2], list[int])
     assert not ann.value_matches_annotation(['1'], list[int])
+
+
+def test_unannotated_namespace_skips_annotationlib_on_older_python(monkeypatch):
+    import builtins
+    import sys
+
+    if sys.version_info >= (3, 14):
+        return
+    original_import = builtins.__import__
+    attempted = []
+
+    def guarded_import(name, *args, **kwargs):
+        if name == 'annotationlib':
+            attempted.append(name)
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', guarded_import)
+    assert ann.get_class_namespace_annotations({}) == {}
+    assert not attempted
+
+
+def test_class_namespace_annotations_without_future_import():
+    # On Python 3.14 this exercises the compiler's deferred annotation path;
+    # on older Python versions it exercises eager class annotations instead.
+    namespace: dict[str, Any] = {'kw': kw}
+    source = 'class C(kw.Config):\n    count: int = 0\n'
+    code = compile(source, '<annotation test>', 'exec', dont_inherit=True)
+    exec(code, namespace)
+    config = namespace['C'].cli(argv=['--count=12'])
+    assert type(config.count) is int
+    assert config.count == 12

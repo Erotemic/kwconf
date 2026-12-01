@@ -104,7 +104,6 @@ check_untyped_defs = true
 
 [tool.ty.rules]
 unused-type-ignore-comment = "ignore"
-import-not-found = "ignore"
 
 [tool.pytest.ini_options]
 addopts = "-p no:doctest --xdoctest --xdoctest-style=google --ignore-glob=setup.py --ignore-glob=dev --ignore-glob=docs"

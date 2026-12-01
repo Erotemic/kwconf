@@ -1,10 +1,10 @@
-"""Static-only downstream contract, checked by ty on Python 3.14 in CI.
+"""Static-only downstream contract, checked by ty against supported Python versions.
 
 Use assert_type rather than assignment: assignment alone also accepts Any.
 """
 
 from argparse import ArgumentParser, Namespace
-from typing import assert_type
+from typing_extensions import assert_type
 
 import kwconf
 
