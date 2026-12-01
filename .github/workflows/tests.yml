@@ -46,8 +46,9 @@ jobs:
     - name: Typecheck
       run: |-
         python -m pip install ty
-        pip install --prefer-binary -e ".[tests]"
-        ty check ./kwconf
+        pip install --prefer-binary -e ".[tests,optional,linting]"
+        ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
+        ty check --python-version 3.14 ./kwconf ./tests/typecheck/public_api.py
   build_and_test_sdist:
     ##
     # Build the pure python package from source and test it in the
