@@ -1,0 +1,5 @@
+# Keep these lower bounds aligned with requirements/optional.txt.
+argcomplete>=3.6.3  ; python_version >= '3.13'
+argcomplete>=3.5.2  ; python_version < '3.13' and python_version >= '3.12'
+argcomplete>=3.3.0  ; python_version < '3.12' and python_version >= '3.11'
+argcomplete>=3.0.5  ; python_version < '3.11' and python_version >= '3.8'

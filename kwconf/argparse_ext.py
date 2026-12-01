@@ -15,6 +15,7 @@ from typing import (
     Any,
     Iterable,
     List,
+    Mapping,
     Sequence,
     Tuple,
     cast,
@@ -253,6 +254,7 @@ def _option_consumes_separate_value(
     """
     if '=' in token:
         return False
+    token = _normalize_fuzzy_option_tokens(parser, [token])[0]
     for action in parser._actions:
         if token in action.option_strings:
             # nargs 0 (store_true / count / our flag actions) takes no value;
@@ -691,7 +693,65 @@ class CompatArgumentParser(argparse.ArgumentParser):
             and not _stdlib_consumes_separator_before_subcommand()
         ):
             arg_strings = arg_strings[1:]
+        if (
+            isinstance(action, argparse._SubParsersAction)
+            and arg_strings
+            and getattr(self, '_kwconf_fuzzy_hyphens', False)
+        ):
+            # Only the command token is a name. The rest belongs to the
+            # selected child parser, not to this parser's command namespace.
+            index = int(arg_strings[0] == '--')
+            if index < len(arg_strings):
+                command = _resolve_fuzzy_subcommand(action, arg_strings[index])
+                if command != arg_strings[index]:
+                    arg_strings = list(arg_strings)
+                    arg_strings[index] = command
         return super()._get_values(action, arg_strings)  # type: ignore
+
+
+def _fuzzy_name_key(name: str) -> str:
+    return name.replace('-', '_')
+
+
+def _fuzzy_option_identity(
+    name: str, action: argparse.Action
+) -> tuple[int, bool]:
+    # Boolean negation is semantic, not just a spelling variation. A literal
+    # --no_foo and --no-foo can belong to the same action but mean opposites.
+    negative = isinstance(
+        action, (BooleanFlagOrKeyValAction, argparse.BooleanOptionalAction)
+    ) and name.startswith('--no-')
+    return id(action), negative
+
+
+def _unique_fuzzy_name(
+    candidates: Sequence[str], owners: Mapping[str, Any], *, options: bool
+) -> str | None:
+    """Resolve equivalent spellings only when they have one meaning."""
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    if options:
+        identities = {
+            _fuzzy_option_identity(name, owners[name]) for name in candidates
+        }
+    else:
+        identities = {id(owners[name]) for name in candidates}
+    return candidates[0] if len(identities) == 1 else None
+
+
+def _resolve_fuzzy_subcommand(
+    action: argparse._SubParsersAction, name: str
+) -> str:
+    choices = action.choices
+    if name in choices or not getattr(action, '_kwconf_fuzzy_hyphens', True):
+        return name
+    key = _fuzzy_name_key(name)
+    candidates = [
+        choice for choice in choices if _fuzzy_name_key(choice) == key
+    ]
+    return _unique_fuzzy_name(candidates, choices, options=False) or name
 
 
 def _fuzzy_option_index(
@@ -706,6 +766,7 @@ def _fuzzy_option_index(
     an action under the same spelling leaves the lookup itself unchanged. Direct
     mutation of argparse's private registry is outside this cache contract.
     """
+    signature: tuple[int, str | None, str | None]
     if option_actions:
         signature = (
             len(option_actions),
@@ -723,7 +784,7 @@ def _fuzzy_option_index(
     for known_option in option_actions:
         if known_option.startswith('--'):
             normalized_to_options.setdefault(
-                known_option.replace('-', '_'), []
+                _fuzzy_name_key(known_option), []
             ).append(known_option)
     setattr(
         parser,
@@ -770,9 +831,11 @@ def _normalize_fuzzy_option_tokens(
             continue
         if normalized_to_options is None:
             normalized_to_options = _fuzzy_option_index(parser, option_actions)
-        candidates = normalized_to_options.get(option.replace('-', '_'), [])
-        if len(candidates) == 1:
-            replacement = candidates[0]
+        candidates = normalized_to_options.get(_fuzzy_name_key(option), [])
+        replacement = _unique_fuzzy_name(
+            candidates, option_actions, options=True
+        )
+        if replacement is not None:
             result.append(replacement + (sep + value if sep else ''))
         else:
             # Leave unknown or ambiguous spellings to argparse's normal error
@@ -984,6 +1047,15 @@ class ExtendedArgumentParser(CompatArgumentParser):
         >>>     assert result.__dict__ == case['expected']
     """
 
+    # These extensions are instance-overridable.  Keep the defaults on the
+    # class to avoid allocating extra entries in every parser's __dict__;
+    # _fuzzy_option_index materializes a per-parser cache on first use.
+    _kwconf_fuzzy_hyphens: bool = True
+    _kwconf_short_alias_clusters: bool = True
+    _kwconf_fuzzy_option_index: (
+        tuple[tuple[int, str | None, str | None], dict[str, list[str]]] | None
+    ) = None
+
     def parse_known_args(  # type: ignore[override]
         self,
         args: Iterable[str] | None = None,
@@ -1011,7 +1083,9 @@ class ExtendedArgumentParser(CompatArgumentParser):
         if hasattr(parsed, _EXPLICIT_KEYS_ATTR):
             delattr(parsed, _EXPLICIT_KEYS_ATTR)
         if invalid_short_markers:
-            unknown = [invalid_short_markers.get(item, item) for item in unknown]
+            unknown = [
+                invalid_short_markers.get(item, item) for item in unknown
+            ]
         return parsed, unknown
 
     def parse_known_result(
@@ -1109,11 +1183,16 @@ class ExtendedArgumentParser(CompatArgumentParser):
                 and tokens[i].startswith('-')
             ):
                 break
-            if i < len(tokens) and tokens[i] in sub_action.choices:
+            if i >= len(tokens):
+                break
+            command = tokens[i]
+            if getattr(parser, '_kwconf_fuzzy_hyphens', False):
+                command = _resolve_fuzzy_subcommand(sub_action, command)
+            if command in sub_action.choices:
                 # A subparsers action maps every choice to a parser; argparse
                 # types the mapping loosely because Action.choices is generic.
                 parser = cast(
-                    argparse.ArgumentParser, sub_action.choices[tokens[i]]
+                    argparse.ArgumentParser, sub_action.choices[command]
                 )
                 deepest = parser
                 i += 1

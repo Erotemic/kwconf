@@ -212,3 +212,109 @@ def test_fuzzy_option_index_is_reused_and_invalidated_by_schema_growth():
     )
     assert got == ['--gamma-delta=value']
     assert parser._kwconf_fuzzy_option_index is not first_cache
+
+
+def test_mixed_long_option_spellings():
+    import itertools
+
+    import kwconf
+
+    class Demo(kwconf.Config):
+        some_flag_name_get = kwconf.Value('default')
+        enable_fast_cache = kwconf.Flag(True)
+
+    for separators in itertools.product('_-', repeat=3):
+        name = ''.join(
+            part + sep
+            for part, sep in zip(('some', 'flag', 'name'), separators)
+        ) + 'get'
+        result = Demo.cli(argv=['--' + name + '=a_b-c'])
+        assert result.some_flag_name_get == 'a_b-c'
+    for separators in itertools.product('_-', repeat=3):
+        name = ''.join(
+            part + sep
+            for part, sep in zip(('no', 'enable', 'fast'), separators)
+        ) + 'cache'
+        assert Demo.cli(argv=['--' + name]).enable_fast_cache is False
+        assert Demo.cli(argv=['--' + name + '=false']).enable_fast_cache is True
+
+
+def test_fuzzy_option_collision_and_literal_precedence():
+    from kwconf.argparse_ext import (
+        BooleanFlagOrKeyValAction,
+        ExtendedArgumentParser,
+    )
+
+    parser = ExtendedArgumentParser(allow_abbrev=False)
+    parser.add_argument('--some_flag_name', dest='first')
+    parser.add_argument('--some-flag-name', dest='second')
+    assert parser.parse_args(['--some_flag_name=x']).first == 'x'
+    assert parser.parse_args(['--some-flag-name=x']).second == 'x'
+    ns, unknown = parser.parse_known_args(['--some_flag-name=x'])
+    assert ns.first is None and ns.second is None
+    assert unknown == ['--some_flag-name=x']
+
+    # Same action does not imply the same meaning for a boolean's negation.
+    parser = ExtendedArgumentParser(allow_abbrev=False)
+    parser.add_argument(
+        '--fast_cache', '--no_fast_cache', action=BooleanFlagOrKeyValAction
+    )
+    assert parser.parse_args(['--no_fast_cache']).fast_cache is True
+    assert parser.parse_args(['--no-fast_cache']).fast_cache is False
+    ns, unknown = parser.parse_known_args(['--no-fast-cache'])
+    assert ns.fast_cache is None
+    assert unknown == ['--no-fast-cache']
+
+
+def test_mixed_modal_dispatch_and_provenance():
+    import kwconf
+    from kwconf.argparse_ext import parse_known_result
+
+    class Leaf(kwconf.Config):
+        output_file_name: str = 'default'
+
+        @classmethod
+        def main(cls, argv=None, **kwargs):
+            return cls.cli(argv=argv, data=kwargs).output_file_name
+
+    class Tools(kwconf.ModalCLI):
+        build_new_project = kwconf.ModalValue(Leaf, alias='make-project-now')
+
+    class App(kwconf.ModalCLI):
+        project_tool_suite = Tools
+
+    class StrictApp(App):
+        __fuzzy_hyphens__ = False
+
+    argv = [
+        'project_tool-suite', 'make_project-now', '--output-file_name=x_y-z'
+    ]
+    assert App.main(argv=argv) == 'x_y-z'
+    parser = App().argparse()
+    result = parse_known_result(parser, argv)
+    assert result.explicit_keys == frozenset({'output_file_name'})
+    assert result.explicit_values == {'output_file_name': 'x_y-z'}
+    assert App.main(argv=['--', *argv]) == 'x_y-z'
+    assert StrictApp.main(argv=argv, _noexit=True) == 1
+    assert (
+        StrictApp.main(argv=[
+            'project_tool_suite', 'build_new_project', '--output_file_name=x'
+        ]) == 'x'
+    )
+
+
+def test_fuzzy_subcommand_collision_and_literal_precedence():
+    import argparse
+
+    import pytest
+
+    from kwconf.argparse_ext import ExtendedArgumentParser
+
+    parser = ExtendedArgumentParser(exit_on_error=False)
+    sub = parser.add_subparsers(dest='command')
+    sub.add_parser('some_flag_name').set_defaults(which=1)
+    sub.add_parser('some-flag-name').set_defaults(which=2)
+    assert parser.parse_args(['some_flag_name']).which == 1
+    assert parser.parse_args(['some-flag-name']).which == 2
+    with pytest.raises(argparse.ArgumentError):
+        parser.parse_args(['some_flag-name'])

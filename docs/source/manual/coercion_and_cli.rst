@@ -93,7 +93,13 @@ not accidental consequences of a particular ``argparse.Action``.
    whenever an otherwise ambiguous token must be positional.
 
 7. **Kwconf lexical conveniences are configurable.** Hyphen/underscore long
-   option matching is controlled by ``__fuzzy_hyphens__``. Bare-capable short
+   option and modal command matching is controlled by ``__fuzzy_hyphens__``.
+   For example, ``--some_flag_name_get``, ``--some-flag-name-get`` and
+   ``--some_flag-name_get`` name the same option when their normalized spelling
+   identifies one argument. An exact registered spelling takes precedence.
+   Shell completion preserves the typed prefix: ``--some_flag-name<TAB>``
+   completes to ``--some_flag-name-get``. Values and short options are not
+   subject to this normalization. Bare-capable short
    clustering is controlled by ``__short_alias_clusters__``. Set either to
    ``False`` to move that part of the grammar closer to raw argparse behavior.
    Parser construction also has corresponding per-call controls::

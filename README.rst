@@ -42,6 +42,42 @@ Installation
     # optional extras
     pip install kwconf[yaml]    # YAML config load/dump and parser='yaml'
     pip install kwconf[ubelt]   # rich repr, Config.__json__, port_to_argparse
+    pip install "kwconf[autocomplete]"  # shell tab completion
+
+Shell completion
+----------------
+
+For Bash (4.2+) or Zsh, set up global Python CLI completion once per shell::
+
+    kwconf autocomplete install
+
+This uses argcomplete, installs it into the invoking virtual environment if
+missing, and adds a marked source block to your shell startup file
+(``~/.bashrc`` or ``${ZDOTDIR:-$HOME}/.zshrc``). The hook is copied into
+``${XDG_CONFIG_HOME:-$HOME/.config}/kwconf`` so it survives deletion of a
+virtual environment. It does not modify system-wide configuration or install
+Python packages automatically outside a virtual environment. For managed
+projects, declare the ``kwconf[autocomplete]`` extra in their dependencies
+instead of relying on an ad hoc installation. Each Python environment running
+a CLI needs argcomplete; the global shell hook only needs to be set up once.
+
+Open a new interactive shell, or activate immediately (Bash example)::
+
+    eval "$(kwconf autocomplete shellcode --shell=bash)"
+
+Use ``kwconf autocomplete`` to inspect setup, or ``--shell=zsh`` to select a
+shell explicitly when ``$SHELL`` does not match your current shell. The status
+command reports persisted setup, not live completion registrations in the
+parent shell. If your Bash login startup file does not source ``.bashrc``,
+source the hook there too. To undo installation, remove the marked kwconf
+block from the startup file and remove the corresponding hook file.
+
+For your own CLI, add ``# PYTHON_ARGCOMPLETE_OK`` near the top of its entry
+point module and use ``Config.cli()`` or ``ModalCLI.main()`` with the default
+``autocomplete='auto'``. Argcomplete discovers marked console scripts and
+Python modules; if needed, register individual commands explicitly with
+``register-python-argcomplete``. Shell completion does not require changing
+your argument schema.
 
 Quickstart
 ----------

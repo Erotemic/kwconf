@@ -10,6 +10,7 @@ class KwconfModal(kwconf.ModalCLI):
     """
 
     __version__ = __version__
+    from kwconf._cli.autocomplete import AutocompleteCLI as autocomplete
     from kwconf._cli.template import TemplateCLI as template
 
 

@@ -44,7 +44,7 @@ stages:
   stage: build
   script:
   - python -m pip install pip uv -U
-  - python -m uv pip install setuptools>=0.8 wheel build twine
+  - python -m uv pip install "setuptools>=77" wheel build twine
   - python -m build --sdist --outdir dist
   - python -m twine check ./dist/kwconf*.tar.gz
   artifacts:
@@ -58,7 +58,7 @@ stages:
   - df -h
   script:
   - python -m pip install pip uv -U
-  - python -m uv pip install setuptools>=0.8 wheel build twine
+  - python -m uv pip install "setuptools>=77" wheel build twine
   - python -m build --wheel --outdir dist
   - python -m twine check ./dist/kwconf*.whl
   artifacts:
@@ -94,7 +94,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest setuptools>=0.8 setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -138,12 +138,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -168,7 +176,7 @@ stages:
     ---
     "
   - |-
-    python -m pytest --verbose -p pytester -p no:doctest --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
+    python -m pytest --verbose --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
   - echo "pytest command finished, moving the coverage file to the repo root"
 .test_full-loose_template: &test_full-loose_template
   <<: *common_test_template
@@ -193,7 +201,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest setuptools>=0.8 setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -237,12 +245,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -267,7 +283,7 @@ stages:
     ---
     "
   - |-
-    python -m pytest --verbose -p pytester -p no:doctest --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
+    python -m pytest --verbose --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
   - echo "pytest command finished, moving the coverage file to the repo root"
 .test_minimal-strict_template: &test_minimal-strict_template
   <<: *common_test_template
@@ -292,7 +308,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest setuptools>=0.8 setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -336,12 +352,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -366,7 +390,7 @@ stages:
     ---
     "
   - |-
-    python -m pytest --verbose -p pytester -p no:doctest --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
+    python -m pytest --verbose --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
   - echo "pytest command finished, moving the coverage file to the repo root"
 .test_full-strict_template: &test_full-strict_template
   <<: *common_test_template
@@ -391,7 +415,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest setuptools>=0.8 setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -435,12 +459,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -465,7 +497,7 @@ stages:
     ---
     "
   - |-
-    python -m pytest --verbose -p pytester -p no:doctest --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
+    python -m pytest --verbose --xdoctest --cov-config ../pyproject.toml --cov-report term --durations=100 --cov="$MOD_NAME" "$MOD_DPATH" ../tests
   - echo "pytest command finished, moving the coverage file to the repo root"
 build/sdist:
   <<: *build_sdist_template
@@ -475,144 +507,109 @@ test/sdist/minimal-loose/cp314-linux-x86_64:
   image: python:3.14
   needs:
   - build/sdist
-build/cp310-linux-x86_64:
+build/wheel:
   <<: *build_wheel_template
-  image: python:3.10
+  image: python:3.14
 test/minimal-loose/cp310-linux-x86_64:
   <<: *test_minimal-loose_template
   image: python:3.10
   needs:
-  - build/cp310-linux-x86_64
-build/cp311-linux-x86_64:
-  <<: *build_wheel_template
-  image: python:3.11
+  - build/wheel
 test/minimal-loose/cp311-linux-x86_64:
   <<: *test_minimal-loose_template
   image: python:3.11
   needs:
-  - build/cp311-linux-x86_64
-build/cp312-linux-x86_64:
-  <<: *build_wheel_template
-  image: python:3.12
+  - build/wheel
 test/minimal-loose/cp312-linux-x86_64:
   <<: *test_minimal-loose_template
   image: python:3.12
   needs:
-  - build/cp312-linux-x86_64
-build/cp313-linux-x86_64:
-  <<: *build_wheel_template
-  image: python:3.13
+  - build/wheel
 test/minimal-loose/cp313-linux-x86_64:
   <<: *test_minimal-loose_template
   image: python:3.13
   needs:
-  - build/cp313-linux-x86_64
-build/cp314-linux-x86_64:
-  <<: *build_wheel_template
-  image: python:3.14
+  - build/wheel
 test/minimal-loose/cp314-linux-x86_64:
   <<: *test_minimal-loose_template
   image: python:3.14
   needs:
-  - build/cp314-linux-x86_64
-build/cp315-linux-x86_64:
-  <<: *build_wheel_template
-  image: python:3.15-rc
-test/minimal-loose/cp315-linux-x86_64:
-  <<: *test_minimal-loose_template
-  image: python:3.15-rc
-  needs:
-  - build/cp315-linux-x86_64
+  - build/wheel
 test/full-loose/cp310-linux-x86_64:
   <<: *test_full-loose_template
   image: python:3.10
   needs:
-  - build/cp310-linux-x86_64
+  - build/wheel
 test/full-loose/cp311-linux-x86_64:
   <<: *test_full-loose_template
   image: python:3.11
   needs:
-  - build/cp311-linux-x86_64
+  - build/wheel
 test/full-loose/cp312-linux-x86_64:
   <<: *test_full-loose_template
   image: python:3.12
   needs:
-  - build/cp312-linux-x86_64
+  - build/wheel
 test/full-loose/cp313-linux-x86_64:
   <<: *test_full-loose_template
   image: python:3.13
   needs:
-  - build/cp313-linux-x86_64
+  - build/wheel
 test/full-loose/cp314-linux-x86_64:
   <<: *test_full-loose_template
   image: python:3.14
   needs:
-  - build/cp314-linux-x86_64
-test/full-loose/cp315-linux-x86_64:
-  <<: *test_full-loose_template
-  image: python:3.15-rc
-  needs:
-  - build/cp315-linux-x86_64
+  - build/wheel
 test/minimal-strict/cp310-linux-x86_64:
   <<: *test_minimal-strict_template
   image: python:3.10
   needs:
-  - build/cp310-linux-x86_64
+  - build/wheel
 test/minimal-strict/cp311-linux-x86_64:
   <<: *test_minimal-strict_template
   image: python:3.11
   needs:
-  - build/cp311-linux-x86_64
+  - build/wheel
 test/minimal-strict/cp312-linux-x86_64:
   <<: *test_minimal-strict_template
   image: python:3.12
   needs:
-  - build/cp312-linux-x86_64
+  - build/wheel
 test/minimal-strict/cp313-linux-x86_64:
   <<: *test_minimal-strict_template
   image: python:3.13
   needs:
-  - build/cp313-linux-x86_64
+  - build/wheel
 test/minimal-strict/cp314-linux-x86_64:
   <<: *test_minimal-strict_template
   image: python:3.14
   needs:
-  - build/cp314-linux-x86_64
-test/minimal-strict/cp315-linux-x86_64:
-  <<: *test_minimal-strict_template
-  image: python:3.15-rc
-  needs:
-  - build/cp315-linux-x86_64
+  - build/wheel
 test/full-strict/cp310-linux-x86_64:
   <<: *test_full-strict_template
   image: python:3.10
   needs:
-  - build/cp310-linux-x86_64
+  - build/wheel
 test/full-strict/cp311-linux-x86_64:
   <<: *test_full-strict_template
   image: python:3.11
   needs:
-  - build/cp311-linux-x86_64
+  - build/wheel
 test/full-strict/cp312-linux-x86_64:
   <<: *test_full-strict_template
   image: python:3.12
   needs:
-  - build/cp312-linux-x86_64
+  - build/wheel
 test/full-strict/cp313-linux-x86_64:
   <<: *test_full-strict_template
   image: python:3.13
   needs:
-  - build/cp313-linux-x86_64
+  - build/wheel
 test/full-strict/cp314-linux-x86_64:
   <<: *test_full-strict_template
   image: python:3.14
   needs:
-  - build/cp314-linux-x86_64
-test/full-strict/cp315-linux-x86_64:
-  <<: *test_full-strict_template
-  image: python:3.15-rc
-  needs:
-  - build/cp315-linux-x86_64
+  - build/wheel
 lint:
   <<: *common_template
   image: python:3.14
@@ -624,8 +621,9 @@ lint:
   - python -m uv pip install -r requirements/linting.txt
   - ./run_linter.sh
   - python -m pip install ty
-  - pip install --prefer-binary -e ".[tests]"
-  - ty check ./kwconf
+  - pip install --prefer-binary -e ".[tests,optional,linting]"
+  - ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
+  - ty check --python-version 3.14 ./kwconf ./tests/typecheck/public_api.py
   allow_failure: true
 gpgsign/wheels:
   <<: *common_template
@@ -680,17 +678,7 @@ gpgsign/wheels:
   needs:
   - job: build/sdist
     artifacts: true
-  - job: build/cp310-linux-x86_64
-    artifacts: true
-  - job: build/cp311-linux-x86_64
-    artifacts: true
-  - job: build/cp312-linux-x86_64
-    artifacts: true
-  - job: build/cp313-linux-x86_64
-    artifacts: true
-  - job: build/cp314-linux-x86_64
-    artifacts: true
-  - job: build/cp315-linux-x86_64
+  - job: build/wheel
     artifacts: true
 deploy/wheels:
   <<: *common_template
@@ -713,8 +701,8 @@ deploy/wheels:
     echo "$WHEEL_PATHS_STR"
     for WHEEL_PATH in "${WHEEL_PATHS[@]}"
     do
-        twine check $WHEEL_PATH
-        twine upload --username $TWINE_USERNAME --password $TWINE_PASSWORD $WHEEL_PATH || echo "upload already exists"
+        twine check "$WHEEL_PATH"
+        twine upload --username "$TWINE_USERNAME" --password "$TWINE_PASSWORD" --skip-existing "$WHEEL_PATH"
     done
   - |-
     set -e

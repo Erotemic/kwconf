@@ -865,10 +865,10 @@ def test_modal_value_alias_fuzzy_hyphens():
     assert StrictModal.main(argv=['my-cmd'], _noexit=True) == 1
     assert StrictModal.main(argv=['alias-cmd'], _noexit=True) == 1
 
-    # Match Value behavior: fuzzy hyphens adds underscore->hyphen variants,
-    # but does not add hyphen->underscore variants.
+    # Explicit hyphen-only aliases now also support normalized matching,
+    # without registering every possible separator permutation.
     assert FuzzyModalHyphenAlias.main(argv=['alias-cmd']) == 0
-    assert FuzzyModalHyphenAlias.main(argv=['alias_cmd'], _noexit=True) == 1
+    assert FuzzyModalHyphenAlias.main(argv=['alias_cmd'], _noexit=True) == 0
 
 
 def test_modal_fuzzy_hyphens_propagation():

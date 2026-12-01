@@ -3,3 +3,4 @@
 # Optional features (install the matching extra):
 #   pip install kwconf[yaml]   # YAML config load/dump and parser='yaml'
 #   pip install kwconf[ubelt]  # rich repr, Config.__json__, port_to_argparse
+#   pip install kwconf[autocomplete]  # shell tab completion
