@@ -18,3 +18,4 @@ argcomplete>=3.6.3  ; python_version >= '3.13'                         # Python 
 argcomplete>=3.5.2  ; python_version < '3.13' and python_version >= '3.12'  # Python 3.12
 argcomplete>=3.3.0  ; python_version < '3.12' and python_version >= '3.11'  # Python 3.11
 argcomplete>=3.0.5  ; python_version < '3.11' and python_version >= '3.8'   # Python 3.8 - 3.10
+click>=8.0
