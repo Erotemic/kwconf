@@ -79,9 +79,7 @@ Note:
 from __future__ import annotations
 
 import sys
-
-from kwconf import diagnostics
-from kwconf._typing_runtime import (
+from typing import (
     Any,
     Dict,
     List,
@@ -90,6 +88,8 @@ from kwconf._typing_runtime import (
     Tuple,
     Union,
 )
+
+from kwconf import diagnostics
 from kwconf.util.util_class import class_or_instancemethod
 from kwconf.util.util_repr import NiceRepr
 from kwconf.util.util_text import codeblock, paragraph

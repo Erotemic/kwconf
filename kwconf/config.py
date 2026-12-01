@@ -74,9 +74,9 @@ import sys
 from abc import ABCMeta as _ABCMeta
 from collections.abc import Mapping, Sequence
 from collections.abc import Mapping as _ABCMapping
-
-from kwconf._typing_runtime import (
+from typing import (
     IO,
+    TYPE_CHECKING,
     Any,
     Dict,
     Iterator,
@@ -87,6 +87,7 @@ from kwconf._typing_runtime import (
     TypeVar,
     cast,
 )
+
 from kwconf.annotations import _is_any as _annotation_is_any
 from kwconf.annotations import (
     choices_from_annotation as _choices_from_annotation,
@@ -107,6 +108,9 @@ from kwconf.annotations import (
 from kwconf.util.util_misc import copy_value, iterable
 from kwconf.util.util_repr import NiceRepr
 from kwconf.value import _Value as Value
+
+if TYPE_CHECKING:
+    import argparse as _argparse_mod
 
 _DIAGNOSTIC_TRUE = frozenset({'true', 'on', 'yes', '1'})
 _DEBUG_DEFAULT = os.environ.get('KWCONF_DEBUG', '').lower() in _DIAGNOSTIC_TRUE
@@ -260,8 +264,7 @@ __all__ = ['Config', 'ConfigValidationError', 'define', 'validate_schema']
 ConfigData = Mapping[str, Any] | str | os.PathLike[str] | IO[Any] | None
 
 # A generic bound to Config is the Python 3.10-compatible equivalent of
-# typing.Self for class factories. Resolve typing names through the existing
-# shim to avoid importing typing for ordinary short-lived CLI programs.
+# typing.Self for class factories.
 _ConfigT = TypeVar('_ConfigT', bound='Config')
 
 
@@ -456,6 +459,20 @@ def _materialize_default_items(defaults: Mapping[str, Any]) -> Dict[str, Any]:
     return realized
 
 
+def _is_subconfig(value: Any) -> bool:
+    """Check the real SubConfig type without importing the nested stack.
+
+    Never probe a default object for a duck-typed marker: user-defined
+    ``__getattr__`` methods may synthesize attributes or have side effects.
+    A SubConfig instance cannot exist before its defining module is loaded.
+    """
+    module = sys.modules.get('kwconf.subconfig')
+    if module is None:
+        return False
+    cls = vars(module).get('SubConfig')
+    return cls is not None and isinstance(value, cls)
+
+
 def _materialize_initial_state(
     defaults: Mapping[str, Any], *, _dont_call_post_init: bool = False
 ) -> tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
@@ -482,7 +499,7 @@ def _materialize_initial_state(
 
         # SubConfig is a Value subclass but owns selector/instantiation
         # semantics, so it must stay on its specialized clone path.
-        if getattr(class_template, '_kwconf_is_subconfig', False):
+        if _is_subconfig(class_template):
             template = class_template.clone_default(context=template_context)
             instance_defaults[key] = template
             subconfigs[key] = template
@@ -719,7 +736,7 @@ def _normalize_class_defaults(defaults, annotations=None):
 
     for key, value in defaults.items():
         normalized_value: Any
-        if getattr(value, '_kwconf_is_subconfig', False):
+        if _is_subconfig(value):
             normalized_value = value
         elif isinstance(value, Value):
             value = _maybe_apply_annotation_to_value(key, value, annotations)
@@ -731,7 +748,7 @@ def _normalize_class_defaults(defaults, annotations=None):
                 normalized[key] = value
                 continue
             inner = value.value
-            if getattr(inner, '_kwconf_is_subconfig', False):
+            if _is_subconfig(inner):
                 if value.help and not inner.help:
                     inner.parsekw['help'] = value.help
                 normalized_value = inner
@@ -809,8 +826,7 @@ class MetaConfig(_ABCMeta):
         )
 
         # The root Config class has implementation annotations that do not
-        # describe user fields. Skipping them also avoids importing ``typing``
-        # solely to resolve names such as Dict/Optional during package startup.
+        # describe user fields. Skip evaluating those annotations.
         annotations = (
             {}
             if is_root_config
@@ -1128,7 +1144,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         self._subconfig_meta = {
             key: template
             for key, template in self._default.items()
-            if getattr(template, '_kwconf_is_subconfig', False)
+            if _is_subconfig(template)
         }
         self._has_subconfigs = bool(self._subconfig_meta)
 
@@ -1139,7 +1155,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         self._index_subconfigs()
         values: Dict[str, Any] = {}
         for key, template in self._default.items():
-            if getattr(template, '_kwconf_is_subconfig', False):
+            if _is_subconfig(template):
                 subconfig_template: Any = template
                 values[key] = subconfig_template.instantiate(
                     _dont_call_post_init=_dont_call_post_init
@@ -1467,9 +1483,19 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             print(f'[kwconf] Return {cls.__name__}.cli')
         return self
 
-    demo = _LazyConfigMethod('demo', kind='classmethod')
+    # Public cold methods retain their actual runtime descriptors (including
+    # docstrings and binding semantics), with explicit signatures for static
+    # checkers. Keep these declarations synchronized with _config_cold.py;
+    # test_public_cold_method_declarations_match_runtime_parameters checks
+    # their parameter lists and defaults.
+    if TYPE_CHECKING:
+        @classmethod
+        def demo(cls) -> Config: ...
 
-    __json__ = _LazyConfigMethod('__json__', kind='method')
+        def __json__(self) -> Dict[str, Any]: ...
+    else:
+        demo = _LazyConfigMethod('demo', kind='classmethod')
+        __json__ = _LazyConfigMethod('__json__', kind='method')
 
     def __nice__(self) -> str:
         data = self._asdict()
@@ -1721,7 +1747,26 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         if default:
             self._index_subconfigs()
 
-    load = _LazyConfigMethod('load', kind='method')
+    if TYPE_CHECKING:
+        def load(
+            self: _ConfigT,
+            data: ConfigData = None,
+            argv: bool | Sequence[str] | str = False,
+            mode: str | None = None,
+            default: Mapping[str, Any] | None = None,
+            strict: bool = False,
+            autocomplete: bool | str = False,
+            _dont_call_post_init: bool = False,
+            special_options: bool | None = None,
+            allow_import: bool = True,
+            allow_subconfig_overrides: bool = True,
+            localns: Mapping[str, Any] | None = None,
+            stacklevel: int | None = 0,
+            _reset: bool = True,
+            validate: bool | str | None = None,
+        ) -> _ConfigT: ...
+    else:
+        load = _LazyConfigMethod('load', kind='method')
 
     def _normalize_alias_key(self, key):
         """
@@ -1771,9 +1816,15 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         """overloadable function called after each load"""
         ...
 
-    dump = _LazyConfigMethod('dump', kind='method')
+    if TYPE_CHECKING:
+        def dump(
+            self, stream: IO[str] | None = None, mode: str | None = None
+        ) -> None: ...
 
-    dumps = _LazyConfigMethod('dumps', kind='method')
+        def dumps(self, mode: str | None = None) -> str: ...
+    else:
+        dump = _LazyConfigMethod('dump', kind='method')
+        dumps = _LazyConfigMethod('dumps', kind='method')
 
     def __getattr__(self, key: str) -> Any:
         # Note: attributes that mirror the public API will be suppressed.
@@ -1815,9 +1866,25 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         else:
             self.__dict__[key] = value
 
-    parse_args = _LazyConfigMethod('parse_args', kind='classmethod')
+    if TYPE_CHECKING:
+        @classmethod
+        def parse_args(
+            cls: Type[_ConfigT],
+            args: List[str] | None = None,
+            namespace: Any = None,
+        ) -> _ConfigT: ...
 
-    parse_known_args = _LazyConfigMethod('parse_known_args', kind='classmethod')
+        @classmethod
+        def parse_known_args(
+            cls: Type[_ConfigT],
+            args: Sequence[str] | None = None,
+            namespace: Any = None,
+        ) -> _ConfigT: ...
+    else:
+        parse_args = _LazyConfigMethod('parse_args', kind='classmethod')
+        parse_known_args = _LazyConfigMethod(
+            'parse_known_args', kind='classmethod'
+        )
 
     _register_main = _LazyConfigMethod('_register_main', kind='classmethod')
 
@@ -1829,33 +1896,71 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
 
     _parserkw = _LazyConfigMethod('_parserkw', kind='method')
 
-    port_to_pydantic = _LazyConfigMethod('port_to_pydantic', kind='method')
+    if TYPE_CHECKING:
+        def port_to_pydantic(self) -> str: ...
 
-    port_to_config = _LazyConfigMethod('port_to_config', kind='method')
+        def port_to_config(self, style: str = 'config') -> str: ...
+    else:
+        port_to_pydantic = _LazyConfigMethod('port_to_pydantic', kind='method')
+        port_to_config = _LazyConfigMethod('port_to_config', kind='method')
 
     _write_code = _LazyConfigMethod('_write_code', kind='classmethod')
 
-    port_from_click = _LazyConfigMethod('port_from_click', kind='classmethod')
+    if TYPE_CHECKING:
+        @classmethod
+        def port_from_click(
+            cls, click_main: Any, name: str | None = None, style: str = 'config'
+        ) -> str: ...
 
-    port_from_argparse = _LazyConfigMethod(
-        'port_from_argparse', kind='classmethod'
-    )
+        @classmethod
+        def port_from_argparse(
+            cls,
+            parser: _argparse_mod.ArgumentParser,
+            name: str = 'MyConfig',
+            style: str = 'config',
+        ) -> str: ...
 
-    cls_from_argparse = _LazyConfigMethod(
-        'cls_from_argparse', kind='classmethod'
-    )
+        @classmethod
+        def cls_from_argparse(
+            cls,
+            parser: _argparse_mod.ArgumentParser,
+            name: str | None = None,
+            description: str | None = None,
+        ) -> type: ...
+    else:
+        port_from_click = _LazyConfigMethod(
+            'port_from_click', kind='classmethod'
+        )
+        port_from_argparse = _LazyConfigMethod(
+            'port_from_argparse', kind='classmethod'
+        )
+        cls_from_argparse = _LazyConfigMethod(
+            'cls_from_argparse', kind='classmethod'
+        )
 
     _values_from_argparse = _LazyConfigMethod(
         '_values_from_argparse', kind='classmethod'
     )
 
-    port_to_argparse = _LazyConfigMethod('port_to_argparse', kind='method')
+    if TYPE_CHECKING:
+        def port_to_argparse(
+            self,
+            fuzzy_hyphens: bool = False,
+            flag_value_mode: bool = False,
+            kwconf_primatives: bool = False,
+        ) -> str: ...
+    else:
+        port_to_argparse = _LazyConfigMethod('port_to_argparse', kind='method')
 
     # @classmethod
     # def _construct_config_text(cls):
     #     ...
 
-    namespace = _LazyConfigMethod('namespace', kind='property')
+    if TYPE_CHECKING:
+        @property
+        def namespace(self) -> _argparse_mod.Namespace: ...
+    else:
+        namespace = _LazyConfigMethod('namespace', kind='property')
 
     _new_argparse_parser = _LazyConfigMethod(
         '_new_argparse_parser', kind='method'
@@ -1900,7 +2005,17 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         '_populate_argparse_parser', kind='method'
     )
 
-    argparse = _LazyConfigMethod('argparse', kind='method')
+    if TYPE_CHECKING:
+        def argparse(
+            self,
+            parser: _argparse_mod.ArgumentParser | None = None,
+            special_options: bool = False,
+            allow_subconfig_overrides: bool = False,
+            fuzzy_hyphens: int | None = None,
+            short_alias_clusters: bool | None = None,
+        ) -> _argparse_mod.ArgumentParser: ...
+    else:
+        argparse = _LazyConfigMethod('argparse', kind='method')
 
     # Public Config operations are convenient spellings, but declared fields
     # may shadow them on instances. These private aliases are the stable,

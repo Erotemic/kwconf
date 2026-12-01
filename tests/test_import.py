@@ -57,6 +57,7 @@ assert 'kwconf.config' not in sys.modules
 assert 'kwconf.modal' not in sys.modules
 assert 'kwconf.subconfig' not in sys.modules
 assert 'argparse' not in sys.modules
+assert 'typing' not in sys.modules
 
 kwconf.Config
 kwconf.Value
@@ -69,7 +70,6 @@ Demo()
 unexpected = {
     name for name in [
         'argparse',
-        'typing',
         'ubelt',
         'inspect',
         'pprint',

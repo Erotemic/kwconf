@@ -4,7 +4,7 @@ Misc small helpers vendored to keep kwconf dependency-free at runtime.
 
 from __future__ import annotations
 
-from kwconf._typing_runtime import Any
+from typing import Any
 
 
 class _NoParamType:

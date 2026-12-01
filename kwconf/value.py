@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-
-from kwconf._typing_runtime import (
+from typing import (
     Any,
     Callable,
     Optional,
@@ -11,6 +10,7 @@ from kwconf._typing_runtime import (
     cast,
     overload,
 )
+
 from kwconf.util.util_misc import NoParam, copy_value
 from kwconf.util.util_repr import NiceRepr
 

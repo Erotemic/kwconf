@@ -281,11 +281,11 @@ errors regardless of runtime validation mode.
 Type-safe schema validation
 ---------------------------
 
-For static typing, prefer importing ``Config`` from ``kwconf.config`` and
-inheriting it directly. Class factories such as ``MyConfig.cli(...)`` and
-``MyConfig.from_env(...)`` then preserve the concrete ``MyConfig`` return type.
-This import is statically explicit while the convenient top-level
-``kwconf.Config`` export remains lazy at runtime.
+For static typing, inherit ``Config`` directly, either via ``kwconf.Config``
+or ``from kwconf.config import Config``. Class factories such as
+``MyConfig.cli(...)`` and ``MyConfig.from_env(...)`` preserve the concrete
+``MyConfig`` return type. The top-level exports are lazy at runtime and
+explicitly declared for static checkers.
 
 ``Config.validate()`` validates the *class schema*, not an instance's field
 values. There is also a public function for invoking it without touching a
@@ -294,20 +294,19 @@ possibly shadowed field named ``validate``:
 .. code-block:: python
 
     import kwconf
-    from kwconf.config import Config, validate_schema
 
-    class MyConfig(Config):
+    class MyConfig(kwconf.Config):
         validate_enabled: bool = kwconf.Value(False, alias='validate')
         count: int = 1
 
-    validate_schema(MyConfig)  # checks alias/schema invariants
+    kwconf.validate_schema(MyConfig)  # checks alias/schema invariants
     cfg: MyConfig = MyConfig.cli(argv=False)
     assert cfg.validate_enabled is False
     assert cfg.count == 1
 
-The function is also available as ``kwconf.validate_schema(MyConfig)``; the
-explicit submodule import above exposes its annotated signature to static
-checkers regardless of the top-level lazy import implementation.
+The function is also available via
+``from kwconf.config import validate_schema``; both public spellings expose
+the same annotated signature to static checkers.
 
 An existing class can legally declare ``validate: bool`` as a field at runtime:
 its instances get the boolean, while the class still has the inherited

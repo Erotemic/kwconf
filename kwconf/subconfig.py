@@ -24,8 +24,8 @@ Example:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, cast
 
-from kwconf._typing_runtime import TYPE_CHECKING, Any, cast
 from kwconf.config import Config, ConfigValidationError
 from kwconf.value import _Value as Value
 
@@ -150,10 +150,6 @@ class SubConfig(Value):
         >>> inst = meta.instantiate()
         >>> assert isinstance(inst, Inner)
     """
-
-    # Private marker consumed by Config's flat fast path.  This avoids importing
-    # this module merely to test whether a Value is a SubConfig.
-    _kwconf_is_subconfig = True
 
     def __init__(
         self,

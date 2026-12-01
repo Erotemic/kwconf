@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import MutableMapping
+from typing import Any, Callable, Optional, Union, cast
 
 from kwconf import value as _value_mod
-from kwconf._typing_runtime import Any, Callable, Optional, Union, cast
 from kwconf.util.util_misc import NoParam
 from kwconf.value import _resolve_alias, _Value, normalize_option_str
 

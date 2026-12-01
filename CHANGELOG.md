@@ -30,9 +30,10 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   pprint/inspect, textwrap, optional ubelt repr integration, or YAML helpers
   unless the selected feature needs them. Common ``argv`` list/tuple and
   ``data=None`` / plain-dict ingestion paths likewise defer the JSON, shlex, and
-  file-ingestion stack. Type-only implementation imports are represented by a
-  small runtime shim plus shipped ``.pyi`` metadata so simple typed schemas do
-  not import the stdlib ``typing`` stack merely to start a CLI.
+  file-ingestion stack. The package itself remains lazy; accessing typed APIs
+  imports real standard-library typing objects so coercion, generics, and
+  runtime introspection are independent of import order. Explicit public
+  re-exports in ``__init__.pyi`` preserve downstream static typing.
 * Config metaclass normalization now enriches annotated fields once after
   inherited and declared defaults are merged instead of copying them in both
   collection and normalization passes. Root-API collision lookup is cached,
@@ -59,9 +60,15 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   Match argcomplete's subparser method parameter name for static typing.
 * Annotation introspection now normalizes PEP 585 generic aliases before the
   plain-runtime-class fast path. This restores Python 3.10 behavior for
-  ``list[T]`` / optional-container coercion and validation while retaining the
-  lazy ``typing`` import optimization. Cold SubConfig and runtime-typing shim
-  annotations are also explicit enough for the static checker.
+  ``list[T]`` / optional-container coercion and validation.
+* Preserve the distinction between ``object`` and ``typing.Any`` during
+  coercion, including cold imports, and preserve generic return annotations
+  and overload metadata. Expose signatures for lazy public Config methods
+  to static checkers.
+* Detect SubConfig metadata by type, without probing arbitrary default values
+  for dynamic attributes or eagerly loading the nested-config module.
+* Quote setuptools minimum-version constraints in the generated CI shell
+  commands so the shell does not interpret them as redirections.
 
 ## Version 0.12.0 - Released 2026-09-19
 

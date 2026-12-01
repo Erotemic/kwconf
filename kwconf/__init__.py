@@ -47,7 +47,8 @@ __submodules__ = {
 # Value, but they should not pay to import modal/dataconfig/subconfig/coerce
 # merely because those names are part of kwconf's top-level API.  PEP 562
 # module __getattr__ preserves the public spelling while importing each owner
-# only on first access.
+# only on first access. The public declarations in __init__.pyi must stay
+# synchronized with these exports.
 _LAZY_ATTRS = {
     'Config': ('config', 'Config'),
     'ConfigValidationError': ('config', 'ConfigValidationError'),

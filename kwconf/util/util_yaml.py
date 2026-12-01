@@ -8,7 +8,7 @@ through here to get a consistent, actionable error when it is missing.
 
 from __future__ import annotations
 
-from kwconf._typing_runtime import Any
+from typing import Any
 
 
 def import_yaml(feature: str = 'YAML support') -> Any:

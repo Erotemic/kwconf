@@ -46,13 +46,11 @@ route here, and the deprecated ``type=`` kwarg is mapped onto it.
 from __future__ import annotations
 
 import warnings
+from typing import Any, Callable
 
-from kwconf._typing_runtime import Any, Callable
 from kwconf.annotations import _args as _annotation_args
-from kwconf.annotations import _is_any as _annotation_is_any
 from kwconf.annotations import _is_literal_origin, _is_union_origin
 from kwconf.annotations import _origin as _annotation_origin
-from kwconf.annotations import _typing_module as _annotation_typing_module
 
 __all__ = [
     'auto',
@@ -119,11 +117,7 @@ def _candidate_types(annotation: Any) -> list[type]:
         >>> _candidate_types(str | int | None) == [NoneType, int, str]
         True
     """
-    if (
-        annotation is None
-        or annotation is Any
-        or _annotation_is_any(annotation)
-    ):
+    if annotation is None or annotation is Any:
         return list(_PRECEDENCE)  # full auto
 
     origin = _annotation_origin(annotation)
@@ -190,11 +184,9 @@ def element_annotation(annotation: Any) -> Any:
         args = _annotation_args(annotation)
         if len(args) == 2 and args[1] is Ellipsis:
             return args[0]
-        return _annotation_typing_module().Any  # heterogeneous tuple -> Any
+        return Any  # heterogeneous tuple -> Any
     if annotation in {list, set, frozenset, tuple}:
-        return (
-            _annotation_typing_module().Any
-        )  # bare container -> unknown element
+        return Any  # bare container -> unknown element
     return annotation
 
 

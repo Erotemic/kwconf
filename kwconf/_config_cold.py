@@ -9,8 +9,7 @@ module preserves the exact public methods on demand.
 from __future__ import annotations
 
 import sys
-
-from kwconf._typing_runtime import (
+from typing import (
     IO,
     TYPE_CHECKING,
     Any,
@@ -20,10 +19,13 @@ from kwconf._typing_runtime import (
     Mapping,
     Optional,
     Sequence,
+    Type,
 )
+
 from kwconf.config import (
     Config,
     ConfigData,
+    _ConfigT,
     _coerce_argv_common,
     _coerce_data_to_dict,
     _diagnostic_enabled,
@@ -164,7 +166,9 @@ def __json__(self) -> Dict[str, Any]:
     return data
 
 
-def dump(self, stream: Optional[IO[str]] = None, mode: Optional[str] = None):
+def dump(
+    self, stream: Optional[IO[str]] = None, mode: Optional[str] = None
+) -> None:
     """
     Write configuration file to a file or stream
 
@@ -225,8 +229,10 @@ def dumps(self, mode: Optional[str] = None) -> str:
 
 
 def parse_args(
-    cls, args: Optional[List[str]] = None, namespace: Optional[Any] = None
-) -> 'Config':
+    cls: Type[_ConfigT],
+    args: Optional[List[str]] = None,
+    namespace: Optional[Any] = None,
+) -> _ConfigT:
     """
     Mimics :meth:`argparse.ArgumentParser.parse_args`.
     """
@@ -236,8 +242,10 @@ def parse_args(
 
 
 def parse_known_args(
-    cls, args: Sequence[str] | None = None, namespace: Any = None
-) -> 'Config':
+    cls: Type[_ConfigT],
+    args: Sequence[str] | None = None,
+    namespace: Any = None,
+) -> _ConfigT:
     """
     Mimics :meth:`argparse.ArgumentParser.parse_known_args`.
     """
@@ -1355,7 +1363,7 @@ def argparse(
 
 
 def load(
-    self,
+    self: _ConfigT,
     data: ConfigData = None,
     argv: bool | Sequence[str] | str = False,
     mode: str | None = None,
@@ -1370,7 +1378,7 @@ def load(
     stacklevel: int | None = 0,
     _reset: bool = True,
     validate: bool | str | None = None,
-) -> Config:
+) -> _ConfigT:
     """
     Updates the configuration from a given data source.
 
