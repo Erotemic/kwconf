@@ -41,7 +41,9 @@ def test_install_is_idempotent(shell_home, monkeypatch, capsys, shell):
     if shell == 'zsh':
         monkeypatch.setenv('ZDOTDIR', str(shell_home / 'zsh'))
     monkeypatch.setattr(setup, '_backend_available', lambda: True)
-    monkeypatch.setattr(setup, '_shellcode', lambda shell: '# fake shell code\n')
+    monkeypatch.setattr(
+        setup, '_shellcode', lambda shell: '# fake shell code\n'
+    )
     hook, rcfile = setup._paths(shell)
     rcfile.parent.mkdir(parents=True, exist_ok=True)
     # No final newline: installer must not join the marker to this command.
@@ -64,7 +66,9 @@ def test_install_is_idempotent(shell_home, monkeypatch, capsys, shell):
 
 
 def test_install_protects_unmanaged_files(shell_home, monkeypatch):
-    monkeypatch.setattr(setup, '_shellcode', lambda shell: '# fake shell code\n')
+    monkeypatch.setattr(
+        setup, '_shellcode', lambda shell: '# fake shell code\n'
+    )
     hook, rcfile = setup._paths('bash')
     hook.parent.mkdir(parents=True)
     hook.write_text('custom code', encoding='utf-8')

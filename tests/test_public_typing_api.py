@@ -68,4 +68,3 @@ def test_subclass_returning_factories():
     assert type(via_coerce) is Options
     assert type(via_env) is Options
     assert via_coerce.count == 3
-

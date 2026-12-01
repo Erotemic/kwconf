@@ -4,6 +4,7 @@ Use assert_type rather than assignment: assignment alone also accepts Any.
 """
 
 from argparse import ArgumentParser, Namespace
+
 from typing_extensions import assert_type
 
 import kwconf

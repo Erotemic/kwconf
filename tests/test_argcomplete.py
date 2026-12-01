@@ -1,16 +1,15 @@
 import builtins
 import importlib
 import os
-from pathlib import Path
 import subprocess
 import sys
 import textwrap
 import types
+from pathlib import Path
 
 import pytest
 
 import kwconf
-
 
 REPO_DPATH = Path(__file__).resolve().parents[1]
 
@@ -209,7 +208,7 @@ def test_modal_cli_argcomplete_missing_auto_vs_explicit(monkeypatch):
 
 def test_real_argcomplete_config_options_and_choices(tmp_path):
     """Exercise the real argcomplete protocol against a kwconf Config parser."""
-    source = r'''
+    source = r"""
         import kwconf
 
         class DemoConfig(kwconf.Config):
@@ -217,7 +216,7 @@ def test_real_argcomplete_config_options_and_choices(tmp_path):
             mode = kwconf.Value('fast', choices=['fast', 'safe'])
 
         DemoConfig.cli(argv=[], autocomplete=True, special_options=False)
-    '''
+    """
 
     option_results = _run_real_argcomplete_subprocess(
         tmp_path,
@@ -236,7 +235,7 @@ def test_real_argcomplete_config_options_and_choices(tmp_path):
 
 def test_real_argcomplete_modal_commands_and_options(tmp_path):
     """Exercise the real argcomplete protocol against a ModalCLI command tree."""
-    source = r'''
+    source = r"""
         import kwconf
 
         class Build(kwconf.Config):
@@ -258,7 +257,7 @@ def test_real_argcomplete_modal_commands_and_options(tmp_path):
             __subconfigs__ = [Build, Inspect]
 
         DemoCLI.main(argv=[], autocomplete=True)
-    '''
+    """
 
     command_results = _run_real_argcomplete_subprocess(
         tmp_path,
@@ -276,7 +275,7 @@ def test_real_argcomplete_modal_commands_and_options(tmp_path):
 
 
 def test_real_argcomplete_fuzzy_options(tmp_path):
-    source = r'''
+    source = r"""
         import kwconf
 
         class DemoConfig(kwconf.Config):
@@ -290,7 +289,7 @@ def test_real_argcomplete_fuzzy_options(tmp_path):
             enable_cache = kwconf.Flag(True)
 
         DemoConfig.cli(argv=[], autocomplete=True, special_options=False)
-    '''
+    """
     cases = {
         'prog --output': {'--output_dir'},
         'prog --output_': {'--output_dir'},
@@ -308,7 +307,8 @@ def test_real_argcomplete_fuzzy_options(tmp_path):
         'prog --some-flag_name': {'--some-flag_name_get'},
         'prog --some_flag-name_get da': {'data_set', 'data-set'},
         'prog --some_flag-name_get=da': {
-            '--some_flag-name_get=data_set', '--some_flag-name_get=data-set'
+            '--some_flag-name_get=data_set',
+            '--some_flag-name_get=data-set',
         },
         'prog --no_enable-': {'--no_enable-cache'},
     }
@@ -318,7 +318,7 @@ def test_real_argcomplete_fuzzy_options(tmp_path):
 
 
 def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
-    source = r'''
+    source = r"""
         import kwconf
 
         class Build(kwconf.Config):
@@ -339,7 +339,7 @@ def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
             __subconfigs__ = [Tools]
 
         DemoCLI.main(argv=[], autocomplete=True)
-    '''
+    """
     cases = {
         'prog project': {'project_tools', 'project_tool_suite'},
         'prog project-': {'project-tools', 'project-tool-suite'},
@@ -359,7 +359,7 @@ def test_real_argcomplete_fuzzy_modal_tree(tmp_path):
 
 
 def test_real_argcomplete_fuzzy_optout(tmp_path):
-    source = r'''
+    source = r"""
         import kwconf
 
         class Build(kwconf.Config):
@@ -376,7 +376,7 @@ def test_real_argcomplete_fuzzy_optout(tmp_path):
             __subconfigs__ = [Build]
 
         DemoCLI.main(argv=[], autocomplete=True)
-    '''
+    """
     cases = {
         'prog build': {'build_project', 'build-project'},
         'prog build-project --out': {'--output_dir', '--output-dir'},

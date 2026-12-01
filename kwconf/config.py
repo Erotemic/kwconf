@@ -1489,6 +1489,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     # test_public_cold_method_declarations_match_runtime_parameters checks
     # their parameter lists and defaults.
     if TYPE_CHECKING:
+
         @classmethod
         def demo(cls) -> Config: ...
 
@@ -1748,6 +1749,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             self._index_subconfigs()
 
     if TYPE_CHECKING:
+
         def load(
             self: _ConfigT,
             data: ConfigData = None,
@@ -1817,6 +1819,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         ...
 
     if TYPE_CHECKING:
+
         def dump(
             self, stream: IO[str] | None = None, mode: str | None = None
         ) -> None: ...
@@ -1867,6 +1870,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             self.__dict__[key] = value
 
     if TYPE_CHECKING:
+
         @classmethod
         def parse_args(
             cls: Type[_ConfigT],
@@ -1897,6 +1901,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     _parserkw = _LazyConfigMethod('_parserkw', kind='method')
 
     if TYPE_CHECKING:
+
         def port_to_pydantic(self) -> str: ...
 
         def port_to_config(self, style: str = 'config') -> str: ...
@@ -1907,6 +1912,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     _write_code = _LazyConfigMethod('_write_code', kind='classmethod')
 
     if TYPE_CHECKING:
+
         @classmethod
         def port_from_click(
             cls, click_main: Any, name: str | None = None, style: str = 'config'
@@ -1943,6 +1949,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     )
 
     if TYPE_CHECKING:
+
         def port_to_argparse(
             self,
             fuzzy_hyphens: bool = False,
@@ -1957,6 +1964,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     #     ...
 
     if TYPE_CHECKING:
+
         @property
         def namespace(self) -> _argparse_mod.Namespace: ...
     else:
@@ -2006,6 +2014,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     )
 
     if TYPE_CHECKING:
+
         def argparse(
             self,
             parser: _argparse_mod.ArgumentParser | None = None,
@@ -2075,9 +2084,7 @@ def validate_schema(config_type: type[Config]) -> None:
         >>> Example().validate is False
         True
     """
-    if not isinstance(config_type, type) or not issubclass(
-        config_type, Config
-    ):
+    if not isinstance(config_type, type) or not issubclass(config_type, Config):
         raise TypeError('validate_schema expects a Config subclass')
     config_type._validate()
 

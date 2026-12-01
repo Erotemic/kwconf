@@ -224,17 +224,23 @@ def test_mixed_long_option_spellings():
         enable_fast_cache = kwconf.Flag(True)
 
     for separators in itertools.product('_-', repeat=3):
-        name = ''.join(
-            part + sep
-            for part, sep in zip(('some', 'flag', 'name'), separators)
-        ) + 'get'
+        name = (
+            ''.join(
+                part + sep
+                for part, sep in zip(('some', 'flag', 'name'), separators)
+            )
+            + 'get'
+        )
         result = Demo.cli(argv=['--' + name + '=a_b-c'])
         assert result.some_flag_name_get == 'a_b-c'
     for separators in itertools.product('_-', repeat=3):
-        name = ''.join(
-            part + sep
-            for part, sep in zip(('no', 'enable', 'fast'), separators)
-        ) + 'cache'
+        name = (
+            ''.join(
+                part + sep
+                for part, sep in zip(('no', 'enable', 'fast'), separators)
+            )
+            + 'cache'
+        )
         assert Demo.cli(argv=['--' + name]).enable_fast_cache is False
         assert Demo.cli(argv=['--' + name + '=false']).enable_fast_cache is True
 
@@ -287,7 +293,9 @@ def test_mixed_modal_dispatch_and_provenance():
         __fuzzy_hyphens__ = False
 
     argv = [
-        'project_tool-suite', 'make_project-now', '--output-file_name=x_y-z'
+        'project_tool-suite',
+        'make_project-now',
+        '--output-file_name=x_y-z',
     ]
     assert App.main(argv=argv) == 'x_y-z'
     parser = App().argparse()
@@ -297,9 +305,14 @@ def test_mixed_modal_dispatch_and_provenance():
     assert App.main(argv=['--', *argv]) == 'x_y-z'
     assert StrictApp.main(argv=argv, _noexit=True) == 1
     assert (
-        StrictApp.main(argv=[
-            'project_tool_suite', 'build_new_project', '--output_file_name=x'
-        ]) == 'x'
+        StrictApp.main(
+            argv=[
+                'project_tool_suite',
+                'build_new_project',
+                '--output_file_name=x',
+            ]
+        )
+        == 'x'
     )
 
 

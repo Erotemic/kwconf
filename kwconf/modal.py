@@ -766,7 +766,9 @@ class ModalCLI(metaclass=MetaModalCLI):
         )
 
         # Completion must honor the effective policy at each modal level.
-        setattr(command_subparsers, '_kwconf_fuzzy_hyphens', bool(fuzzy_hyphens))
+        setattr(
+            command_subparsers, '_kwconf_fuzzy_hyphens', bool(fuzzy_hyphens)
+        )
 
         # group_to_subparser = {}
         # for group, cmdinfos in group_to_cmdinfos.items():

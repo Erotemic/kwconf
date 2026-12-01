@@ -25,9 +25,9 @@ from typing import (
 from kwconf.config import (
     Config,
     ConfigData,
-    _ConfigT,
     _coerce_argv_common,
     _coerce_data_to_dict,
+    _ConfigT,
     _diagnostic_enabled,
     _normalize_validation_mode,
     _structural_validation_mode,

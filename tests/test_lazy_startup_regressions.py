@@ -11,7 +11,6 @@ import pytest
 
 import kwconf
 
-
 REPO_DPATH = Path(__file__).resolve().parents[1]
 
 
@@ -19,7 +18,7 @@ REPO_DPATH = Path(__file__).resolve().parents[1]
 def test_fresh_process_coercion_and_typing_metadata(typing_first):
     # pytest and its plugins import typing before tests run. Only a fresh
     # process can exercise the formerly broken cold-import ordering.
-    code = r'''
+    code = r"""
 import sys
 import warnings
 
@@ -68,7 +67,7 @@ assert _ConfigT.__bound__ == typing.ForwardRef('Config')
 assert typing.get_type_hints(kwconf.Value)['default'] is typing.Any
 if hasattr(typing, 'get_overloads'):  # Python 3.11+
     assert len(typing.get_overloads(kwconf.Value)) == 2
-'''
+"""
     subprocess.run(
         [
             sys.executable,
@@ -86,7 +85,7 @@ if hasattr(typing, 'get_overloads'):  # Python 3.11+
 def test_dynamic_default_not_mistaken_for_subconfig(load_subconfig_first):
     # Test the actual type check in a fresh process with the optional nested
     # stack both absent and present. A Mock synthesizes arbitrary attributes.
-    code = r'''
+    code = r"""
 import sys
 from unittest.mock import Mock
 import kwconf
@@ -111,7 +110,7 @@ assert not cfg._has_subconfigs
 assert cfg.value._mock_name == 'payload', repr(cfg.value)
 if sys.argv[1] != 'nested-first':
     assert 'kwconf.subconfig' not in sys.modules
-'''
+"""
     subprocess.run(
         [
             sys.executable,
@@ -181,7 +180,8 @@ def test_public_cold_method_declarations_match_runtime_parameters():
     source = REPO_DPATH / 'kwconf' / 'config.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     config_class = next(
-        node for node in tree.body
+        node
+        for node in tree.body
         if isinstance(node, ast.ClassDef) and node.name == 'Config'
     )
     declarations = [
@@ -215,7 +215,8 @@ def test_public_cold_method_declarations_match_runtime_parameters():
             ast.literal_eval(node) for node in declaration.args.defaults
         ]
         actual_defaults = [
-            p.default for p in parameters
+            p.default
+            for p in parameters
             if p.default is not inspect.Parameter.empty
         ]
         assert expected_defaults == actual_defaults, declaration.name

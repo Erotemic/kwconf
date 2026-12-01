@@ -54,7 +54,7 @@ def _complete_fuzzy_candidates(candidates, owners, prefix, *, options=False):
         ):
             style_prefix = style_prefix[3:]
         last = max(style_prefix.rfind('_'), style_prefix.rfind('-'))
-        suffix = name[len(prefix):]
+        suffix = name[len(prefix) :]
         if last >= 0:
             separator = style_prefix[last]
             suffix = suffix.replace('_', separator).replace('-', separator)
@@ -116,8 +116,8 @@ def handle_autocomplete(parser, autocomplete):
                 candidates, owners, prefix, options=options
             ):
                 # Zsh displays the description alongside each spelling.
-                self._display_completions[name] = (
-                    self._display_completions.get(source, '')
+                self._display_completions[name] = self._display_completions.get(
+                    source, ''
                 )
                 result.append(name)
             return result
