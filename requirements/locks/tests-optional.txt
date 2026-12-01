@@ -2,8 +2,12 @@
 #    uv export --frozen --no-emit-project --format requirements.txt --no-hashes --extra tests --extra optional -o requirements/locks/tests-optional.txt
 argcomplete==3.6.3
     # via kwconf
+click==8.4.1
+    # via kwconf
 colorama==0.4.6 ; sys_platform == 'win32'
-    # via pytest
+    # via
+    #   click
+    #   pytest
 coverage==7.14.1
     # via
     #   kwconf
