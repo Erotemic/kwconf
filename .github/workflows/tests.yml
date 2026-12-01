@@ -31,10 +31,10 @@ jobs:
     steps:
     - name: Checkout source
       uses: actions/checkout@v6.0.2
-    - name: Set up Python 3.14 for linting
+    - name: Set up Python 3.15 for linting
       uses: actions/setup-python@v6.2.0
       with:
-        python-version: '3.14'
+        python-version: '3.15'
     - name: Install dependencies
       run: |-
         python -m pip install pip uv -U
@@ -48,7 +48,7 @@ jobs:
         python -m pip install ty
         pip install --prefer-binary -e ".[tests,optional,linting]"
         ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
-        ty check --python-version 3.14 ./kwconf ./tests/typecheck/public_api.py
+        ty check --python-version 3.15 ./kwconf ./tests/typecheck/public_api.py
   build_and_test_sdist:
     ##
     # Build the pure python package from source and test it in the
@@ -59,10 +59,10 @@ jobs:
     steps:
     - name: Checkout source
       uses: actions/checkout@v6.0.2
-    - name: Set up Python 3.14
+    - name: Set up Python 3.15
       uses: actions/setup-python@v6.2.0
       with:
-        python-version: '3.14'
+        python-version: '3.15'
     - name: Upgrade pip
       run: |-
         python -m pip install pip uv -U
@@ -129,7 +129,7 @@ jobs:
         os:
         - ubuntu-latest
         python-version:
-        - '3.14'
+        - '3.15'
         arch:
         - auto
     steps:
@@ -193,7 +193,7 @@ jobs:
           check-latest: 'false'
           use-lockfile: 'true'
           lock-requirements: requirements/locks/tests.txt
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests,optional
           os: ubuntu-latest
           arch: auto
@@ -201,7 +201,7 @@ jobs:
           check-latest: 'false'
           use-lockfile: 'true'
           lock-requirements: requirements/locks/tests-optional.txt
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests,optional
           os: macOS-latest
           arch: auto
@@ -209,7 +209,7 @@ jobs:
           check-latest: 'false'
           use-lockfile: 'true'
           lock-requirements: requirements/locks/tests-optional.txt
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests,optional
           os: windows-latest
           arch: auto
@@ -217,14 +217,14 @@ jobs:
           check-latest: 'false'
           use-lockfile: 'true'
           lock-requirements: requirements/locks/tests-optional.txt
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests
           os: macOS-latest
           arch: auto
           allow-prereleases: 'false'
           check-latest: 'false'
           use-lockfile: 'false'
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests
           os: windows-latest
           arch: auto
@@ -266,6 +266,13 @@ jobs:
           allow-prereleases: 'false'
           check-latest: 'false'
           use-lockfile: 'false'
+        - python-version: '3.15'
+          install-extras: tests,optional
+          os: ubuntu-latest
+          arch: auto
+          allow-prereleases: 'false'
+          check-latest: 'false'
+          use-lockfile: 'false'
         - python-version: '3.10'
           install-extras: tests,optional
           os: macOS-latest
@@ -273,28 +280,7 @@ jobs:
           allow-prereleases: 'false'
           check-latest: 'false'
           use-lockfile: 'false'
-        - python-version: '3.11'
-          install-extras: tests,optional
-          os: macOS-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.12'
-          install-extras: tests,optional
-          os: macOS-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.13'
-          install-extras: tests,optional
-          os: macOS-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests,optional
           os: macOS-latest
           arch: auto
@@ -308,28 +294,7 @@ jobs:
           allow-prereleases: 'false'
           check-latest: 'false'
           use-lockfile: 'false'
-        - python-version: '3.11'
-          install-extras: tests,optional
-          os: windows-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.12'
-          install-extras: tests,optional
-          os: windows-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.13'
-          install-extras: tests,optional
-          os: windows-latest
-          arch: auto
-          allow-prereleases: 'false'
-          check-latest: 'false'
-          use-lockfile: 'false'
-        - python-version: '3.14'
+        - python-version: '3.15'
           install-extras: tests,optional
           os: windows-latest
           arch: auto

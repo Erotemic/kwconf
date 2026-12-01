@@ -5,6 +5,16 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Version 0.12.2 - Unreleased
 
+### Added
+
+* Include Python 3.15 in the supported Python versions and CI matrix.
+
+### Changed
+
+* Reduce the GitHub Actions wheel-test matrix on macOS and Windows to the
+  oldest and newest supported CPython versions, while retaining every
+  supported CPython version on Linux.
+
 
 ## Version 0.12.1 - Released 2026-12-01
 
