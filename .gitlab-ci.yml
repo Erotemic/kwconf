@@ -44,7 +44,7 @@ stages:
   stage: build
   script:
   - python -m pip install pip uv -U
-  - python -m uv pip install 'setuptools>=77' wheel build twine
+  - python -m uv pip install "setuptools>=77" wheel build twine
   - python -m build --sdist --outdir dist
   - python -m twine check ./dist/kwconf*.tar.gz
   artifacts:
@@ -58,7 +58,7 @@ stages:
   - df -h
   script:
   - python -m pip install pip uv -U
-  - python -m uv pip install 'setuptools>=77' wheel build twine
+  - python -m uv pip install "setuptools>=77" wheel build twine
   - python -m build --wheel --outdir dist
   - python -m twine check ./dist/kwconf*.whl
   artifacts:
@@ -94,7 +94,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest 'setuptools>=77' setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -138,12 +138,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -193,7 +201,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest 'setuptools>=77' setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -237,12 +245,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -292,7 +308,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest 'setuptools>=77' setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -336,12 +352,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -391,7 +415,7 @@ stages:
   - 'echo "Installing helpers: update pip"'
   - python -m pip install pip uv -U
   - 'echo "Installing helpers: setuptools"'
-  - python -m uv pip install --resolution=highest 'setuptools>=77' setuptools_scm wheel build -U
+  - python -m uv pip install --resolution=highest "setuptools>=77" setuptools_scm wheel build -U
   - 'echo "Installing helpers: tomli and pkginfo"'
   - python -m uv pip install --resolution=highest tomli pkginfo packaging
   - |-
@@ -435,12 +459,20 @@ stages:
   - '        echo "USE_UV_LOCK=true but LOCK_REQUIREMENTS is empty"'
   - '        exit 1'
   - '    fi'
-  - '    if [[ ! -f "$LOCK_REQUIREMENTS" ]]; then'
-  - '        echo "Missing checked-in lock requirements: $LOCK_REQUIREMENTS"'
+  - '    if [[ ! -f uv.lock ]]; then'
+  - '        echo "Missing uv.lock; run dev/refresh_locks.sh and commit uv.lock"'
   - '        exit 1'
   - '    fi'
-  - '    echo "Using checked-in lock requirements: $LOCK_REQUIREMENTS"'
-  - '    cat "$LOCK_REQUIREMENTS"'
+  - '    UV_EXPORT_EXTRAS=()'
+  - '    if [[ -n "${INSTALL_EXTRAS:-}" ]]; then'
+  - '        IFS="," read -r -a UV_EXTRAS <<< "$INSTALL_EXTRAS"'
+  - '        for extra in "${UV_EXTRAS[@]}"; do'
+  - '            UV_EXPORT_EXTRAS+=(--extra "$extra")'
+  - '        done'
+  - '    fi'
+  - '    mkdir -p "$(dirname "$LOCK_REQUIREMENTS")"'
+  - '    echo "Exporting constraints from uv.lock for ${INSTALL_EXTRAS:-runtime}"'
+  - '    python -m uv export --locked --no-emit-project --format requirements.txt --no-hashes "${UV_EXPORT_EXTRAS[@]}" -o "$LOCK_REQUIREMENTS"'
   - '    LOCK_ARGS=(--constraint "$LOCK_REQUIREMENTS")'
   - fi
   - python -m uv pip install --prerelease=allow "${LOCK_ARGS[@]}" "${INSTALL_TARGET}"
@@ -588,10 +620,9 @@ lint:
   - python -m pip install pip uv -U
   - python -m uv pip install -r requirements/linting.txt
   - ./run_linter.sh
-  - python -m pip install ty click typing-extensions
+  - python -m pip install ty
   - pip install --prefer-binary -e ".[tests]"
-  - ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
-  - ty check --python-version 3.14 ./kwconf ./tests/typecheck/public_api.py
+  - ty check ./kwconf
   allow_failure: true
 gpgsign/wheels:
   <<: *common_template
