@@ -44,7 +44,9 @@ def test_required_provenance_is_distributed_to_subconfigs():
     class Outer(kwconf.Config):
         inner = kwconf.SubConfig(Inner)
 
-    assert Outer.cli(data={'inner': {'x': 1}}, argv=False).inner.x == 1
+    cfg = Outer.cli(data={'inner': {'x': 1}}, argv=False)
+    assert isinstance(cfg.inner, Inner)
+    assert cfg.inner.x == 1
     with pytest.raises(ValueError, match="Required variable 'x'"):
         Outer.cli(data={}, argv=False)
 

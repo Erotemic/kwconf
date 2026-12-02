@@ -1,4 +1,5 @@
-"""Static-only downstream contract, checked by ty against supported Python versions.
+"""Static-only downstream contract, checked by ty and Pyrefly against
+supported Python versions.
 
 Use assert_type rather than assignment: assignment alone also accepts Any.
 """
@@ -13,6 +14,31 @@ import kwconf
 class Options(kwconf.Config):
     count: int = kwconf.Value(1)
     verbose: bool = kwconf.Flag(False)
+
+
+class CustomHelp(Options):
+    # Downstream subclasses may compute help text dynamically. The cold
+    # descriptors must be seen as read-only properties by both checkers.
+    @property
+    def _description(self) -> str:
+        return f'{super()._description} (custom)'
+
+    @property
+    def _epilog(self) -> str | None:
+        return None
+
+    @property
+    def _prog(self) -> str:
+        return f'{super()._prog}-custom'
+
+
+def check_help_properties(opts: Options, custom: CustomHelp) -> None:
+    assert_type(opts._description, str | None)
+    assert_type(opts._epilog, str | None)
+    assert_type(opts._prog, str | None)
+    assert_type(custom._description, str)
+    assert_type(custom._epilog, str | None)
+    assert_type(custom._prog, str)
 
 
 def check_public_api(value: int, path: str) -> None:
@@ -38,3 +64,7 @@ def check_public_api(value: int, path: str) -> None:
     assert_type(opts.port_to_config(), str)
     assert_type(opts.port_to_argparse(), str)
     assert_type(Options.port_from_argparse(ArgumentParser()), str)
+    assert_type(
+        kwconf.Config.cls_from_argparse(ArgumentParser()), type[kwconf.Config]
+    )
+    assert_type(Options.cls_from_argparse(ArgumentParser()), type[Options])

@@ -3,7 +3,29 @@ We [keep a changelog](https://keepachangelog.com/en/1.0.0/).
 We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## Version 0.12.1 - Unreleased
+## Version 0.12.2 - Unreleased
+
+### Added
+
+* Include Python 3.15 in the supported Python versions and CI matrix.
+* Check the package and downstream typing contracts with Pyrefly alongside ty.
+* Preserve the calling configuration subclass in the static return type of
+  `Config.cls_from_argparse`.
+
+### Changed
+
+* Reduce the GitHub Actions wheel-test matrix on macOS and Windows to the
+  oldest and newest supported CPython versions, while retaining every
+  supported CPython version on Linux.
+
+### Fixed
+
+* Preserve the read-only property types of `Config._description`, `_epilog`,
+  and `_prog` for static analysis, so downstream subclasses can override them
+  without false property-override errors. Keep their runtime loading lazy.
+
+
+## Version 0.12.1 - Released 2026-12-01
 
 ### Added
 

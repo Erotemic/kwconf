@@ -20,6 +20,7 @@ from typing import (
     Optional,
     Sequence,
     Type,
+    cast,
 )
 
 from kwconf.config import (
@@ -603,7 +604,12 @@ def port_from_argparse(
     return text
 
 
-def cls_from_argparse(cls, parser, name=None, description=None) -> type:
+def cls_from_argparse(
+    cls: Type[_ConfigT],
+    parser: argparse_mod.ArgumentParser,
+    name: str | None = None,
+    description: str | None = None,
+) -> Type[_ConfigT]:
     """
     Create a full configuration class from an existing argparse parser.
 
@@ -618,7 +624,7 @@ def cls_from_argparse(cls, parser, name=None, description=None) -> type:
             if specified override the description from the parser.
 
     Returns:
-        Config: a subclass of the Config class.
+        type[Config]: a subclass of the calling configuration class.
 
     SeeAlso:
         :func:`Config.port_from_argparse` - like this function, but returns
@@ -676,7 +682,9 @@ def cls_from_argparse(cls, parser, name=None, description=None) -> type:
     # Dynamically create the class (
     # note, cls.__class__ should be MetaConfig)
     DynamicClass = cls.__class__(name, bases, attributes)  # type: ignore[call-overload]
-    return DynamicClass
+    # The metaclass call constructs a subclass of cls, but the generic
+    # relationship between bases and the result is not expressible by type().
+    return cast(Type[_ConfigT], DynamicClass)
 
 
 def _values_from_argparse(cls, parser, for_text=True) -> list:
@@ -1343,14 +1351,14 @@ def argparse(
         flat_helper = _subcfg_mod.flat_config_from_tree(
             self, include_class_options=False
         )
-        parser = flat_helper._argparse(
+        nested_parser = flat_helper._argparse(
             parser=parser,
             special_options=special_options,
             fuzzy_hyphens=fuzzy_hyphens,
             short_alias_clusters=short_alias_clusters,
         )
-        _subcfg_mod.add_forbidden_selector_args(parser, self)
-        return parser
+        _subcfg_mod.add_forbidden_selector_args(nested_parser, self)
+        return nested_parser
 
     if parser is None:
         parser = self._new_argparse_parser()

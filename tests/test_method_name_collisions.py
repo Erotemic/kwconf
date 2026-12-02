@@ -191,10 +191,15 @@ def test_dataconf_uses_the_same_collision_policy():
 
 def test_typed_class_attribute_collisions_follow_the_same_policy():
     class CollisionConfig(kwconf.Config):
-        validate: bool = False
-        cli: str = 'field-cli'
-        load: str = 'field-load'
-        keys: str = 'field-keys'
+        # Deliberate field/method collisions; test the runtime resolution policy.
+        # pyrefly: ignore[bad-override]
+        validate: bool = False  # ty: ignore[incompatible-attribute-override]
+        # pyrefly: ignore[bad-override]
+        cli: str = 'field-cli'  # ty: ignore[incompatible-attribute-override]
+        # pyrefly: ignore[bad-override]
+        load: str = 'field-load'  # ty: ignore[incompatible-attribute-override]
+        # pyrefly: ignore[bad-override]
+        keys: str = 'field-keys'  # ty: ignore[incompatible-attribute-override]
 
     cfg = CollisionConfig()
     assert cfg.validate is False
@@ -222,7 +227,8 @@ def test_config_ingestion_uses_private_asdict_when_public_name_is_a_field():
         value: int = 1
 
     class Source(kwconf.Config):
-        asdict: str = 'field-asdict'
+        # pyrefly: ignore[bad-override]
+        asdict: str = 'field-asdict'  # ty: ignore[incompatible-attribute-override]
         inner = kwconf.SubConfig(Inner)
 
     payload = coerce_mapping_source(Source())
@@ -277,20 +283,23 @@ def test_ingestion_ignores_unrelated_mapping_private_asdict():
 
 def test_nested_cli_uses_private_argparse_operation():
     class Inner(kwconf.Config):
-        argparse: str = 'field-argparse'
+        # pyrefly: ignore[bad-override]
+        argparse: str = 'field-argparse'  # ty: ignore[incompatible-attribute-override]
         depth: int = 1
 
     class Outer(kwconf.Config):
         inner = kwconf.SubConfig(Inner)
 
     cfg = Outer.cli(argv=['--inner.depth=3'])
+    assert isinstance(cfg.inner, Inner)
     assert cfg.inner.argparse == 'field-argparse'
     assert cfg.inner.depth == 3
 
 
 def test_modal_cli_uses_private_config_argparse_operation():
     class Command(kwconf.Config):
-        argparse: str = 'field-argparse'
+        # pyrefly: ignore[bad-override]
+        argparse: str = 'field-argparse'  # ty: ignore[incompatible-attribute-override]
         value: str = 'default'
 
         @classmethod

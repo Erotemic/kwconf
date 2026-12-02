@@ -111,7 +111,9 @@ Notes:
 # sys.path.insert(0, os.path.abspath('.'))
 
 # -- Project information -----------------------------------------------------
-from os.path import dirname, exists, join
+from os.path import exists
+from os.path import dirname
+from os.path import join
 
 
 def parse_version(fpath):
@@ -692,17 +694,17 @@ class GoogleStyleDocstringProcessor:
                 # xdev.embed()
                 create_doctest_figure(app, obj, name, lines)
 
-        FIX_EXAMPLE_FORMATTING = 1
+        FIX_EXAMPLE_FORMATTING = True
         if FIX_EXAMPLE_FORMATTING:
             for idx, line in enumerate(lines):
                 if line == 'Example:':
                     lines[idx] = '**Example:**'
                     lines.insert(idx + 1, '')
 
-        REFORMAT_SECTIONS = 0
+        REFORMAT_SECTIONS = False
         if REFORMAT_SECTIONS:
-            REFORMAT_RETURNS = 0
-            REFORMAT_PARAMS = 0
+            REFORMAT_RETURNS = False
+            REFORMAT_PARAMS = False
 
             docstr = SphinxDocstring(lines)
 
