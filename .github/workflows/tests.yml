@@ -25,7 +25,8 @@ jobs:
     ##
     # Run quick linting and typing checks.
     # To disable all linting add "linter=false" to the xcookie config.
-    # To disable type checks add "notypes" to the xcookie tags.
+    # Select type checkers with "typecheck_tools"; use [] or the
+    # "notypes" tag to disable them.
     ##
     runs-on: ubuntu-latest
     steps:
@@ -46,9 +47,12 @@ jobs:
     - name: Typecheck
       run: |-
         python -m pip install ty
+        python -m pip install pyrefly
         pip install --prefer-binary -e ".[tests,optional,linting]"
         ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
+        pyrefly check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
         ty check --python-version 3.15 ./kwconf ./tests/typecheck/public_api.py
+        pyrefly check --python-version 3.15 ./kwconf ./tests/typecheck/public_api.py
   build_and_test_sdist:
     ##
     # Build the pure python package from source and test it in the

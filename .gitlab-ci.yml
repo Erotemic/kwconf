@@ -641,9 +641,12 @@ lint:
   - python -m uv pip install -r requirements/linting.txt
   - ./run_linter.sh
   - python -m pip install ty
+  - python -m pip install pyrefly
   - pip install --prefer-binary -e ".[tests,optional,linting]"
   - ty check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
+  - pyrefly check --python-version 3.10 ./kwconf ./tests/typecheck/public_api.py
   - ty check --python-version 3.15 ./kwconf ./tests/typecheck/public_api.py
+  - pyrefly check --python-version 3.15 ./kwconf ./tests/typecheck/public_api.py
   allow_failure: true
 gpgsign/wheels:
   <<: *common_template
