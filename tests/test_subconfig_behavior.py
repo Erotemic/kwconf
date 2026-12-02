@@ -53,6 +53,7 @@ def test_nested_leaf_override_via_cli():
     cfg = TrainConfig.cli(
         argv=['--optim.lr=0.02'], allow_subconfig_overrides=True
     )
+    assert isinstance(cfg.optim, AdamConfig)
     assert cfg.optim.lr == pytest.approx(0.02)
 
 
@@ -190,6 +191,7 @@ def test_subconfig_overrides_disabled(capsys):
     cfg = TrainConfig.cli(
         argv=['--optim.beta1=0.3'], allow_subconfig_overrides=False
     )
+    assert isinstance(cfg.optim, AdamConfig)
     assert cfg.optim.beta1 == pytest.approx(0.3)
 
     with pytest.raises(SystemExit):
@@ -735,6 +737,7 @@ def test_plain_dict_dunder_class_is_not_a_subconfig_selector():
         allow_subconfig_overrides=False,
     )
     assert cfg.metadata == {'__class__': 'ordinary-payload'}
+    assert isinstance(cfg.inner, Inner)
     assert cfg.inner.x == 2
 
 
@@ -778,7 +781,8 @@ def test_selector_realization_has_no_arbitrary_depth_limit():
         path += '.next'
 
     cfg = Root.cli(argv=argv)
-    node = cfg.node
+    # These node classes are created by type() above, not static declarations.
+    node: Any = cfg['node']
     for _ in range(depth - 1):
         node = node.next
     assert isinstance(node, selected_classes[depth - 1])
@@ -1039,6 +1043,7 @@ def test_explicit_nested_selector_wins_over_deferred_mapping_selector():
         },
         argv=False,
     )
+    assert isinstance(cfg.parent, ParentB)
     assert type(cfg.parent.child) is LeafB
     assert cfg.parent.child.y == 9
 

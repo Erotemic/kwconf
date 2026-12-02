@@ -87,7 +87,9 @@ def test_port_to_pydantic_default_factory(tmp_path):
     pytest.importorskip('pydantic')
 
     class Demo(kwconf.Config):
-        items: list[str] = kwconf.Value(default_factory=list)
+        # Deliberately exercise a field that collides with a mapping method.
+        # pyrefly: ignore[bad-override]
+        items: list[str] = kwconf.Value(default_factory=list)  # ty: ignore[incompatible-attribute-override]
 
     text = Demo().port_to_pydantic()
     assert 'default_factory=list' in text
@@ -122,7 +124,7 @@ def test_port_to_pydantic_subconfig_review_notes():
 
 def test_port_to_pydantic_marks_cli_semantics_for_review():
     class Demo(kwconf.Config):
-        values = kwconf.Value(
+        values = kwconf.Value(  # pyrefly: ignore[bad-override]
             [],
             parser='csv',
             nargs='+',

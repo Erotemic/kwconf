@@ -8,6 +8,9 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 * Include Python 3.15 in the supported Python versions and CI matrix.
+* Check the package and downstream typing contracts with Pyrefly alongside ty.
+* Preserve the calling configuration subclass in the static return type of
+  `Config.cls_from_argparse`.
 
 ### Changed
 

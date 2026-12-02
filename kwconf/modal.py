@@ -560,7 +560,7 @@ class ModalCLI(metaclass=MetaModalCLI):
         if metadata.get('group') is None:
             metadata['group'] = getattr(cli_cls, '__group__', DEFAULT_GROUP)
 
-        parserkw = {}
+        parserkw: Dict[str, Any] = {}
         if metadata['alias']:
             if isinstance(metadata['alias'], str):
                 metadata['alias'] = [metadata['alias']]

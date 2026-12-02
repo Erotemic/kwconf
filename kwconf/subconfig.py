@@ -874,7 +874,9 @@ def flatten_defaults(cfg, prefix=(), include_class_options=False):
     return flat
 
 
-def flat_config_from_tree(cfg, include_class_options=False):
+def flat_config_from_tree(
+    cfg: Config, include_class_options: bool = False
+) -> Config:
     """
     Build a temporary Config instance to parse realized leaf arguments.
 

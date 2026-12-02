@@ -1928,11 +1928,11 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
 
         @classmethod
         def cls_from_argparse(
-            cls,
+            cls: Type[_ConfigT],
             parser: _argparse_mod.ArgumentParser,
             name: str | None = None,
             description: str | None = None,
-        ) -> type: ...
+        ) -> Type[_ConfigT]: ...
     else:
         port_from_click = _LazyConfigMethod(
             'port_from_click', kind='classmethod'

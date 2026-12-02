@@ -142,10 +142,14 @@ def test_marker_is_never_probed_and_nested_configs_still_work():
     cfg = Parent()
     assert isinstance(cfg.payload, Payload)
     assert set(cfg._subconfig_meta) == {'child'}
-    assert cfg.child.count == 1
-    cfg.child.count = 2
+    child = cfg.child
+    assert isinstance(child, Child)
+    assert child.count == 1
+    child.count = 2
     cfg.load(argv=False)
-    assert cfg.child.count == 1
+    reloaded_child = cfg.child
+    assert isinstance(reloaded_child, Child)
+    assert reloaded_child.count == 1
     assert isinstance(cfg.payload, Payload)
     assert cfg.fake._mock_name == 'fake'
     assert set(cfg._subconfig_meta) == {'child'}

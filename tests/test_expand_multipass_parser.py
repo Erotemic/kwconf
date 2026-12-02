@@ -75,3 +75,24 @@ def test_cli_multipass_still_realizes_selected_variant():
     )
     assert isinstance(cfg.optim, SGD)
     assert cfg.optim.momentum == 0.7
+
+
+@pytest.mark.parametrize('reuse_parser', [False, True])
+def test_nested_argparse_returns_parser(reuse_parser: bool):
+    cfg = _fresh_train()
+    original = None
+    if reuse_parser:
+        original = argparse.ArgumentParser(prog='custom')
+        original.add_argument('--sentinel')
+
+    parser = cfg.argparse(parser=original)
+    argv = ['--optim.lr=0.2']
+    if original is not None:
+        assert parser is original
+        argv.append('--sentinel=kept')
+    namespace = parser.parse_args(argv)
+    assert namespace.__dict__['optim.lr'] == 0.2
+    if reuse_parser:
+        assert namespace.sentinel == 'kept'
+    with pytest.raises(SystemExit):
+        parser.parse_args(['--optim=sgd'])

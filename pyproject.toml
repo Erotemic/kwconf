@@ -102,6 +102,12 @@ ignore-words-list = ["ANS", "doesnt", "cant"]
 ignore_missing_imports = true
 check_untyped_defs = true
 
+[tool.pyrefly]
+project-includes = ["kwconf", "tests"]
+preset = "legacy"
+check-unannotated-defs = true
+ignore-missing-imports = ["*"]
+
 [tool.ty.rules]
 unused-type-ignore-comment = "ignore"
 

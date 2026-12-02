@@ -7,6 +7,7 @@ invoke the recipe directly for a fresh runtime value.
 """
 
 import copy
+from typing import cast
 
 import kwconf
 
@@ -63,7 +64,10 @@ def test_unmaterialized_template_survives_deepcopy():
 
 
 def test_explicit_value_assignment_overrides_factory():
-    v = kwconf.Value(default_factory=list)
+    from kwconf.value import _Value
+
+    # Inspect the declaration wrapper, not the realized list field.
+    v = cast(_Value, kwconf.Value(default_factory=list))
     v.value = [1, 2, 3]
     assert v.value == [1, 2, 3]
 
@@ -98,7 +102,8 @@ def test_cli_instance_mutation_does_not_corrupt_class_default():
     import kwconf
 
     class D(kwconf.Config):
-        items = kwconf.Value(['a'])
+        # Deliberately shadows the mapping operation with a config field.
+        items = kwconf.Value(['a'])  # pyrefly: ignore[bad-override]
 
     d1 = D.cli(argv=[])
     d1['items'].append('MUT')

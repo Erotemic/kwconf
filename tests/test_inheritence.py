@@ -89,10 +89,13 @@ def test_multiple_inheritence():
         foobarg1 = 'c'
         foobarg2 = 'd'
 
+    # Config's metaclass merges defaults even when the bases have conflicting
+    # field types. Ellipsis is deliberately a new default in this runtime test.
+    # pyrefly: ignore[inconsistent-inheritance]
     class Foobarable(Fooable, Barable):
-        foo_arg2 = ...
-        bar_arg2 = ...
-        foobarg2 = ...
+        foo_arg2 = ...  # pyrefly: ignore[bad-override]
+        bar_arg2 = ...  # pyrefly: ignore[bad-override]
+        foobarg2 = ...  # pyrefly: ignore[bad-override]
         new_arg = 'NEW'
 
     config = Foobarable()
@@ -179,6 +182,7 @@ def test_annotation_override_does_not_mutate_base_template():
     class Sub(Base):
         # This deliberately violates static override compatibility: the
         # regression checks that runtime annotation changes are isolated.
+        # pyrefly: ignore[bad-override]
         x: str  # ty: ignore[incompatible-attribute-override]
 
     assert Base.__default__['x'] is not Sub.__default__['x']

@@ -58,44 +58,33 @@ def test_dataconfig_setattr_combos():
 
     self = ExampleConfig()
 
-    def setmethod_item(self, key, value):
+    def setmethod_item(self: ExampleConfig, key: str, value: int) -> None:
         # Test setting the value by using __setitem__
         self[key] = value
 
-    def setmethod_attr(self, key, value):
+    def setmethod_attr(self: ExampleConfig, key: str, value: int) -> None:
         # Test setting the value by using __setattr__
         setattr(self, key, value)
 
-    def getmethod_item(self, key):
+    def getmethod_item(self: ExampleConfig, key: str) -> int:
         return self[key]
 
-    def getmethod_attr(self, key):
+    def getmethod_attr(self: ExampleConfig, key: str) -> int:
         return getattr(self, key)
 
     import itertools as it
 
-    import ubelt as ub
-
     grid = list(
-        ub.named_product(
-            {
-                'key': ['x'],
-                'setmethod': [setmethod_item, setmethod_attr],
-                'getmethod': [getmethod_item, getmethod_attr],
-            }
+        it.product(
+            ['x'],
+            [setmethod_item, setmethod_attr],
+            [getmethod_item, getmethod_attr],
         )
     )
-    tasks = list(ub.flatten(it.permutations(grid, len(grid))))
-    for new_value, task in enumerate(tasks, start=101):
-        task['new_value'] = new_value
-
-    for task in tasks:
-        key = task['key']
-        setmethod = task['setmethod']
-        getmethod = task['getmethod']
-        new_val = task['key']
+    tasks = it.chain.from_iterable(it.permutations(grid))
+    for new_value, (key, setmethod, getmethod) in enumerate(tasks, start=101):
         old_val = getmethod(self, key)
-        assert new_val != old_val
+        assert new_value != old_val
         assert key in self
         assert key not in self.__dict__
         setmethod(self, key, new_value)

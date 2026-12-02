@@ -1,4 +1,5 @@
-"""Static-only downstream contract, checked by ty against supported Python versions.
+"""Static-only downstream contract, checked by ty and Pyrefly against
+supported Python versions.
 
 Use assert_type rather than assignment: assignment alone also accepts Any.
 """
@@ -38,3 +39,7 @@ def check_public_api(value: int, path: str) -> None:
     assert_type(opts.port_to_config(), str)
     assert_type(opts.port_to_argparse(), str)
     assert_type(Options.port_from_argparse(ArgumentParser()), str)
+    assert_type(
+        kwconf.Config.cls_from_argparse(ArgumentParser()), type[kwconf.Config]
+    )
+    assert_type(Options.cls_from_argparse(ArgumentParser()), type[Options])
