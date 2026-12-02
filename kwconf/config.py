@@ -1892,11 +1892,22 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
 
     _register_main = _LazyConfigMethod('_register_main', kind='classmethod')
 
-    _description = _LazyConfigMethod('_description', kind='property')
+    # These properties are also subclass extension points. Expose their
+    # property semantics to static checkers without loading the cold module.
+    if TYPE_CHECKING:
 
-    _epilog = _LazyConfigMethod('_epilog', kind='property')
+        @property
+        def _description(self) -> Optional[str]: ...
 
-    _prog = _LazyConfigMethod('_prog', kind='property')
+        @property
+        def _epilog(self) -> Optional[str]: ...
+
+        @property
+        def _prog(self) -> Optional[str]: ...
+    else:
+        _description = _LazyConfigMethod('_description', kind='property')
+        _epilog = _LazyConfigMethod('_epilog', kind='property')
+        _prog = _LazyConfigMethod('_prog', kind='property')
 
     _parserkw = _LazyConfigMethod('_parserkw', kind='method')
 

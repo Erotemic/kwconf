@@ -224,3 +224,56 @@ def test_public_cold_method_declarations_match_runtime_parameters():
             if p.default is not inspect.Parameter.empty
         ]
         assert expected_defaults == actual_defaults, declaration.name
+
+
+def test_lazy_help_properties_support_subclass_overrides():
+    """Help-property typing must not compromise laziness or dispatch."""
+    code = r"""
+import sys
+import kwconf
+
+class Base(kwconf.Config):
+    __description__ = 'Base description'
+    __epilog__ = 'Base epilog'
+    __prog__ = 'base'
+    count: int = 1
+
+class Custom(Base):
+    @property
+    def _description(self) -> str:
+        return f'{super()._description} (custom)'
+
+    @property
+    def _epilog(self) -> str | None:
+        return None
+
+    @property
+    def _prog(self) -> str:
+        return f'{super()._prog}-custom'
+
+base = Base()
+custom = Custom()
+for name in ('_description', '_epilog', '_prog', 'namespace'):
+    assert isinstance(getattr(kwconf.Config, name), property)
+assert 'kwconf._config_cold' not in sys.modules
+assert list(base) == list(custom) == ['count']
+
+base_parser = base.argparse()
+assert base_parser.description == 'Base description'
+assert base_parser.epilog == 'Base epilog'
+assert base_parser.prog == 'base'
+
+custom_parser = custom.argparse()
+assert custom_parser.description == 'Base description (custom)'
+assert custom_parser.epilog is None
+assert custom_parser.prog == 'base-custom'
+assert 'Base description (custom)' in custom_parser.format_help()
+assert 'Base epilog' not in custom_parser.format_help()
+assert custom.namespace.count == 1
+assert 'kwconf._config_cold' in sys.modules
+"""
+    subprocess.run(
+        [sys.executable, '-S', '-c', code],
+        cwd=REPO_DPATH,
+        check=True,
+    )

@@ -18,6 +18,12 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   oldest and newest supported CPython versions, while retaining every
   supported CPython version on Linux.
 
+### Fixed
+
+* Preserve the read-only property types of `Config._description`, `_epilog`,
+  and `_prog` for static analysis, so downstream subclasses can override them
+  without false property-override errors. Keep their runtime loading lazy.
+
 
 ## Version 0.12.1 - Released 2026-12-01
 
