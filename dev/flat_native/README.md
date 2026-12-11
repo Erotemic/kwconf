@@ -48,8 +48,9 @@ require a correctly identified extension when an eligible schema is tried;
 there is no silent native-to-Python substitution. Unsupported inputs still
 fall back to canonical argparse.
 
-The initial accepted subset is flat, exact scalar Value metadata with builtin
-str/int/float/bool/complex conversion; ordinary ASCII long names/aliases,
+The accepted subset is flat, exact scalar Value metadata with builtin
+str/int/float/bool/complex conversion or implicit inference for unannotated
+fields and `Any`; ordinary ASCII long names/aliases,
 single-letter short aliases, exact registered fuzzy spellings, separated values,
 inline values, bare positive/negative flags/counters and complete all-bare
 short clusters. Primitive choices and ordinary required-value provenance are
@@ -58,7 +59,8 @@ no class cache means changes to defaults or aliases cannot silently reuse
 stale schema data.
 
 Delegate positional fields, nested configs, variable arity and optional bare
-values, groups/mutex, custom parsers/metadata/parser hooks, special options,
+values, groups/mutex, explicit registry parsers, custom parser settings,
+percent-formatted help, special options,
 completion requests, unrecognized spellings, abbreviations, mixed spellings
 not registered literally, separate dash-leading values, attached short values,
 explicit flag/counter values, surrogates and malformed argv. The native
@@ -223,3 +225,13 @@ and the previous revision. The additional diagnostic process for each row
 records package import, lazy API realization, schema declaration, and first
 parse phases and a separate import trace. These instrumented runs never
 contribute to the ranking. Site initialization is enabled by default.
+
+## Round 3
+
+The [cold-start engineering journal](../journals/cold-start.md) records the
+typing audit, construction invariants, native qualification, matched trials,
+and exact reproduction commands. The harness uses `Config.cli()` with its
+public defaults. It also supports `--api parse_args` and the optional `sync`
+workload with implicit inference. When comparing against the older typed-only
+experiment, `--baseline-delegates sync` verifies one expected canonical
+delegation and checks that the child left the native scanner unloaded.
