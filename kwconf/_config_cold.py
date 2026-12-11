@@ -8,6 +8,7 @@ module preserves the exact public methods on demand.
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import (
     IO,
@@ -1752,65 +1753,75 @@ def _read_argv(
 
     provided_keys: set[str] = set()
 
-    # TODO: warn about any unused flags
     has_subconfigs = getattr(self, '_has_subconfigs', False)
-    if has_subconfigs:
-        # Start from a bare root parser. The multipass helper realizes the
-        # selected tree and extends this exact parser once; pre-populating it
-        # with the default variant would create duplicate/stale arguments.
-        from kwconf import subconfig as _subcfg_mod
+    parse_result = None
+    # Explicit developer-only opt-in. Do not import the experiment, probe an
+    # extension, or change completion/help semantics in the ordinary backend.
+    mode = os.environ.get('KWCONF_EXPERIMENTAL_FLAT')
+    if (mode and mode != 'off' and not has_subconfigs and not special_options
+            and autocomplete in (False, 'auto') and '_ARGCOMPLETE' not in os.environ):
+        from kwconf._flat_experiment import try_parse
 
-        parser = self._new_argparse_parser()
-        localns = _subcfg_mod.resolve_localns(localns, stacklevel)
-        parser, argv = _subcfg_mod.expand_multipass_parser(
-            self,
-            parser=parser,
-            argv=argv,
-            special_options=special_options,
-            allow_import=allow_import,
-            allow_subconfig_overrides=allow_subconfig_overrides,
-            pending_updates=pending_updates,
-            localns=localns,
-            stacklevel=None,
-            validation_mode=validation_mode,
-            structural_validation=structural_validation,
-            provided_keys=provided_keys,
-        )
-    else:
-        parser = self._argparse(special_options=special_options)
+        parse_result = try_parse(self, argv, mode)
+    if parse_result is None:
+        # TODO: warn about any unused flags
+        if has_subconfigs:
+            # Start from a bare root parser. The multipass helper realizes the
+            # selected tree and extends this exact parser once; pre-populating it
+            # with the default variant would create duplicate/stale arguments.
+            from kwconf import subconfig as _subcfg_mod
 
-    if autocomplete:
-        from kwconf._argcomplete import handle_autocomplete
-
-        handle_autocomplete(parser, autocomplete)
-
-    try:
-        from kwconf import argparse_ext
-
-        if strict:
-            parse_result = argparse_ext.parse_result(parser, argv)
+            parser = self._new_argparse_parser()
+            localns = _subcfg_mod.resolve_localns(localns, stacklevel)
+            parser, argv = _subcfg_mod.expand_multipass_parser(
+                self,
+                parser=parser,
+                argv=argv,
+                special_options=special_options,
+                allow_import=allow_import,
+                allow_subconfig_overrides=allow_subconfig_overrides,
+                pending_updates=pending_updates,
+                localns=localns,
+                stacklevel=None,
+                validation_mode=validation_mode,
+                structural_validation=structural_validation,
+                provided_keys=provided_keys,
+            )
         else:
-            parse_result = argparse_ext.parse_known_result(parser, argv)
-    except (ValueError, TypeError, KeyError) as ex:
-        # For errors where it is probably a programmer error rather than a
-        # user error, give the debugger some information about the config.
-        from kwconf.util import util_exception
+            parser = self._argparse(special_options=special_options)
 
-        note = _codeblock(
-            f"""
-            Error while attempting to parse arguments in _read_argv
+        if autocomplete:
+            from kwconf._argcomplete import handle_autocomplete
 
-            Context:
-                argv = {argv!r}
-                special_options = {special_options!r}
-                strict = {strict!r}
-                autocomplete = {autocomplete!r}
-                self = {self!r}
-            """
-        )
-        print(note)
-        ex = util_exception.add_exception_note(ex, note)
-        raise ex
+            handle_autocomplete(parser, autocomplete)
+
+        try:
+            from kwconf import argparse_ext
+
+            if strict:
+                parse_result = argparse_ext.parse_result(parser, argv)
+            else:
+                parse_result = argparse_ext.parse_known_result(parser, argv)
+        except (ValueError, TypeError, KeyError) as ex:
+            # For errors where it is probably a programmer error rather than a
+            # user error, give the debugger some information about the config.
+            from kwconf.util import util_exception
+
+            note = _codeblock(
+                f"""
+                Error while attempting to parse arguments in _read_argv
+
+                Context:
+                    argv = {argv!r}
+                    special_options = {special_options!r}
+                    strict = {strict!r}
+                    autocomplete = {autocomplete!r}
+                    self = {self!r}
+                """
+            )
+            print(note)
+            ex = util_exception.add_exception_note(ex, note)
+            raise ex
 
     ns = parse_result.values
     explicit_keys = set(parse_result.explicit_keys)

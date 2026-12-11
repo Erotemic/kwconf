@@ -7,6 +7,10 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+* Developer-only, opt-in minimal flat CLI recognition experiment with Python,
+  independent C and no_std Rust ABI3 controls. Canonical argparse remains the
+  default; no native extension is packaged or released. See
+  `dev/flat_native/README.md`.
 * Include Python 3.15 in the supported Python versions and CI matrix.
 * Check the package and downstream typing contracts with Pyrefly alongside ty.
 * Preserve the calling configuration subclass in the static return type of
