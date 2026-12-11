@@ -19,6 +19,7 @@ Performance note:
 
 from __future__ import annotations
 
+import builtins
 import sys
 from collections.abc import Mapping
 
@@ -177,6 +178,56 @@ def annotation_eval_context(namespace=None):
     return module_globals, localns
 
 
+_SIMPLE_BUILTIN_NAMES = frozenset(
+    {
+        'bool',
+        'int',
+        'float',
+        'complex',
+        'str',
+        'bytes',
+        'object',
+        'list',
+        'tuple',
+        'dict',
+        'set',
+        'frozenset',
+    }
+)
+_UNRESOLVED_NAME = object()
+
+
+def _resolve_simple_builtin_name(name, namespace):
+    """Resolve the common deferred name with ordinary eval precedence.
+
+    Only exact dictionaries and the normal builtins mapping qualify. A class
+    or module binding (including None) wins over the builtin. All other
+    environments use the original resolver, including custom builtins and
+    arbitrary expression evaluation. Never cache user namespace bindings.
+    """
+    if namespace is None:
+        return getattr(builtins, name, _UNRESOLVED_NAME)
+    if type(namespace) is not dict:
+        return _UNRESOLVED_NAME
+    if name in namespace:
+        return namespace[name]
+    module_name = namespace.get('__module__')
+    if isinstance(module_name, str):
+        module = sys.modules.get(module_name)
+        if module is not None:
+            globalns = getattr(module, '__dict__', None)
+            if type(globalns) is not dict:
+                return _UNRESOLVED_NAME
+            if name in globalns:
+                return globalns[name]
+            builtin_scope = globalns.get('__builtins__', builtins)
+            if builtin_scope is not builtins and builtin_scope is not vars(
+                builtins
+            ):
+                return _UNRESOLVED_NAME
+    return getattr(builtins, name, _UNRESOLVED_NAME)
+
+
 def resolve_annotation(annotation, namespace=None):
     """Best-effort conversion of deferred/string annotations into values.
 
@@ -190,6 +241,10 @@ def resolve_annotation(annotation, namespace=None):
         >>> assert resolve_annotation('Alias', {'Alias': bytes}) is bytes
     """
     if isinstance(annotation, str):
+        if type(annotation) is str and annotation in _SIMPLE_BUILTIN_NAMES:
+            resolved = _resolve_simple_builtin_name(annotation, namespace)
+            if resolved is not _UNRESOLVED_NAME:
+                return resolved
         globalns, localns = _base_eval_context(namespace)
         try:
             return eval(annotation, globalns, localns)

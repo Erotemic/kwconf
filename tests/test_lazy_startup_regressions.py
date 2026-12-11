@@ -142,10 +142,14 @@ def test_marker_is_never_probed_and_nested_configs_still_work():
     cfg = Parent()
     assert isinstance(cfg.payload, Payload)
     assert set(cfg._subconfig_meta) == {'child'}
-    assert cfg.child.count == 1
-    cfg.child.count = 2
+    child = cfg.child
+    assert isinstance(child, Child)
+    assert child.count == 1
+    child.count = 2
     cfg.load(argv=False)
-    assert cfg.child.count == 1
+    reloaded_child = cfg.child
+    assert isinstance(reloaded_child, Child)
+    assert reloaded_child.count == 1
     assert isinstance(cfg.payload, Payload)
     assert cfg.fake._mock_name == 'fake'
     assert set(cfg._subconfig_meta) == {'child'}
@@ -220,3 +224,115 @@ def test_public_cold_method_declarations_match_runtime_parameters():
             if p.default is not inspect.Parameter.empty
         ]
         assert expected_defaults == actual_defaults, declaration.name
+
+
+def test_lazy_help_properties_support_subclass_overrides():
+    """Help-property typing must not compromise laziness or dispatch."""
+    code = r"""
+import sys
+import kwconf
+
+class Base(kwconf.Config):
+    __description__ = 'Base description'
+    __epilog__ = 'Base epilog'
+    __prog__ = 'base'
+    count: int = 1
+
+class Custom(Base):
+    @property
+    def _description(self) -> str:
+        return f'{super()._description} (custom)'
+
+    @property
+    def _epilog(self) -> str | None:
+        return None
+
+    @property
+    def _prog(self) -> str:
+        return f'{super()._prog}-custom'
+
+base = Base()
+custom = Custom()
+for name in ('_description', '_epilog', '_prog', 'namespace'):
+    assert isinstance(getattr(kwconf.Config, name), property)
+assert 'kwconf._config_cold' not in sys.modules
+assert list(base) == list(custom) == ['count']
+
+base_parser = base.argparse()
+assert base_parser.description == 'Base description'
+assert base_parser.epilog == 'Base epilog'
+assert base_parser.prog == 'base'
+
+custom_parser = custom.argparse()
+assert custom_parser.description == 'Base description (custom)'
+assert custom_parser.epilog is None
+assert custom_parser.prog == 'base-custom'
+assert 'Base description (custom)' in custom_parser.format_help()
+assert 'Base epilog' not in custom_parser.format_help()
+assert custom.namespace.count == 1
+assert 'kwconf._config_cold' in sys.modules
+"""
+    subprocess.run(
+        [sys.executable, '-S', '-c', code],
+        cwd=REPO_DPATH,
+        check=True,
+    )
+
+
+def test_first_flat_parse_keeps_unrelated_cold_methods_unloaded():
+    code = r"""
+from __future__ import annotations
+import os
+import sys
+os.environ['KWCONF_EXPERIMENTAL_FLAT'] = 'python'
+os.environ.pop('_ARGCOMPLETE', None)
+import kwconf
+class Demo(kwconf.Config):
+    x: int = 1
+    enabled = kwconf.Flag(False)
+config = Demo.cli(argv=['--x=3', '--enabled'], autocomplete=False)
+assert config.x == 3 and config.enabled is True
+assert 'kwconf._config_load' in sys.modules
+assert 'kwconf._config_cold' not in sys.modules
+assert 'kwconf.util.util_text' not in sys.modules
+assert 'argparse' not in sys.modules
+assert 'typing' in sys.modules  # real runtime metadata remains supported
+import typing
+from kwconf.config import _ConfigT
+assert typing.get_type_hints(Demo.load)['return'] is _ConfigT
+if hasattr(typing, 'get_overloads'):
+    assert len(typing.get_overloads(kwconf.Value)) == 2
+from kwconf import _config_cold, _config_load
+assert _config_cold.load is _config_load.load
+assert _config_cold._read_argv is _config_load._read_argv
+assert config.argparse().parse_args(['--x=4']).x == 4
+"""
+    subprocess.run(
+        [sys.executable, '-S', '-c', code], cwd=REPO_DPATH, check=True
+    )
+
+
+def test_argparse_style_config_entry_points_keep_cold_helpers_unloaded():
+    code = r"""
+import os
+import sys
+os.environ['KWCONF_EXPERIMENTAL_FLAT'] = 'python'
+os.environ.pop('_ARGCOMPLETE', None)
+import kwconf
+class Demo(kwconf.Config):
+    x: int = 1
+assert Demo.ENTRY_POINT(['--x=3']).x == 3
+assert 'argparse' not in sys.modules
+assert 'kwconf._config_cold' not in sys.modules
+"""
+    for entry_point in ('parse_args', 'parse_known_args'):
+        subprocess.run(
+            [
+                sys.executable,
+                '-S',
+                '-c',
+                code.replace('ENTRY_POINT', entry_point),
+            ],
+            cwd=REPO_DPATH,
+            check=True,
+        )

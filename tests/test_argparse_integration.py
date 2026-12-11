@@ -62,11 +62,12 @@ def build_modal():
     import kwconf
 
     # FIXME: doesn't work when you use Config instead of Config.
+    # Attach the entrypoints dynamically to the generated classes.
     cli1 = kwconf.Config.cls_from_argparse(setup_args1(), name='mode1')
-    cli1.main = main2
+    setattr(cli1, 'main', main2)
 
     cli2 = kwconf.Config.cls_from_argparse(setup_args2(), name='mode2')
-    cli2.main = main2
+    setattr(cli2, 'main', main2)
 
     modal.register(cli1)
     modal.register(cli2)
@@ -122,9 +123,8 @@ def test_kwconf_ordinary_fields_share_one_argparse_action_class():
     }
     assert type(actions['count']) is value_mod._SmartParseAction
     assert type(actions['name']) is value_mod._SmartParseAction
-    assert (
-        actions['count']._kwconf_template
-        is not actions['name']._kwconf_template
+    assert getattr(actions['count'], '_kwconf_template') is not getattr(
+        actions['name'], '_kwconf_template'
     )
     # The shared action's public ``type`` callable must not point back to the
     # action itself. argparse includes ``type`` in Action.__repr__, so a bound
@@ -159,3 +159,23 @@ def test_port_from_kwconf_parser_hides_internal_smart_coercer():
     Ported = namespace['MyConfig']
     reparsed = Ported.cli(argv=['--count=3'])
     assert reparsed.count == 3
+
+
+def test_cls_from_argparse_preserves_calling_config_subclass():
+    import kwconf
+
+    class Base(kwconf.Config):
+        inherited: int = 7
+
+        def inherited_method(self) -> int:
+            return self.inherited
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--count', type=int, default=3)
+
+    Dynamic = Base.cls_from_argparse(parser)
+    assert issubclass(Dynamic, Base)
+    assert 'count' in Dynamic.__default__
+    cfg = Dynamic.cli(argv=['--count=4'])
+    assert cfg['count'] == 4
+    assert cfg.inherited_method() == 7

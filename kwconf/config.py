@@ -105,7 +105,7 @@ from kwconf.annotations import (
 from kwconf.annotations import (
     value_matches_annotation as _value_matches_annotation,
 )
-from kwconf.util.util_misc import copy_value, iterable
+from kwconf.util.util_misc import _ATOMIC_IMMUTABLE_TYPES, copy_value, iterable
 from kwconf.util.util_repr import NiceRepr
 from kwconf.value import _Value as Value
 
@@ -185,7 +185,12 @@ class _LazyConfigFunction:
     def _resolve(self):
         func = self._resolved
         if func is None:
-            module = __import__('kwconf._config_cold', fromlist=[self.name])
+            module_name = (
+                'kwconf._config_load'
+                if self.name in ('load', '_read_argv')
+                else 'kwconf._config_cold'
+            )
+            module = __import__(module_name, fromlist=[self.name])
             func = getattr(module, self.name)
             self._resolved = func
         return func
@@ -408,7 +413,6 @@ def _maybe_apply_annotation_to_value(key, value, annotations):
         # "user gave type=" (which would route coercion through the legacy
         # smartcast path instead of the annotation-gated 'auto' default).
         new_value.type = runtime_type
-        new_value.parsekw = dict(new_value.parsekw)
         new_value.parsekw['type'] = runtime_type
     new_value._annotation = annotation
     return new_value
@@ -945,6 +949,35 @@ class MetaConfig(_ABCMeta):
         return cls
 
 
+# Overrides of these hooks can create or reset state that differs from the
+# ordinary constructor's freshly materialized baseline.
+_CLI_CONSTRUCTION_HOOKS = frozenset(
+    {
+        '__new__',
+        '__init__',
+        '__getattribute__',
+        '__getattr__',
+        '__setattr__',
+        '_init_state',
+        '_load',
+        '_reset_data_from_defaults',
+        '_index_subconfigs',
+    }
+)
+
+
+def _uses_base_cli_construction(cls: type[Config]) -> bool:
+    """Check construction hooks without invoking subclass descriptors."""
+    if type(cls) is not MetaConfig:
+        return False
+    for base in cls.__mro__:
+        if base is Config:
+            return True
+        if _CLI_CONSTRUCTION_HOOKS.intersection(vars(base)):
+            return False
+    return False
+
+
 class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     """
     Primary configuration base class for kwconf.
@@ -1141,11 +1174,14 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         ``kwconf.subconfig`` while retaining normal ``isinstance``-free behavior
         for actual SubConfig instances.
         """
-        self._subconfig_meta = {
-            key: template
-            for key, template in self._default.items()
-            if _is_subconfig(template)
-        }
+        if sys.modules.get('kwconf.subconfig') is None:
+            self._subconfig_meta = {}
+        else:
+            self._subconfig_meta = {
+                key: template
+                for key, template in self._default.items()
+                if _is_subconfig(template)
+            }
         self._has_subconfigs = bool(self._subconfig_meta)
 
     def _reset_data_from_defaults(
@@ -1166,10 +1202,14 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
                     # construction invokes default_factory for each instance.
                     values[key] = template.default_factory()
                 else:
-                    values[key] = copy_value(
-                        template.value,
-                        context=f'reset baseline for field {key!r}',
-                    )
+                    baseline = template.value
+                    if type(baseline) in _ATOMIC_IMMUTABLE_TYPES:
+                        values[key] = baseline
+                    else:
+                        values[key] = copy_value(
+                            baseline,
+                            context=f'reset baseline for field {key!r}',
+                        )
             else:
                 values[key] = copy_value(
                     template, context=f'reset baseline for field {key!r}'
@@ -1441,17 +1481,27 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             print(f'[kwconf] Call {cls.__name__}.cli argv={argv!r}')
         if argv is None:
             argv = True  # parse sys.argv by default
-        if default is None:
-            default = {}
         # Two-phase init: construct with __post_init__ deferred, then run it
         # exactly once at the end of load() after every source is merged
         # (otherwise it would fire on the empty instance and again post-load).
         self = cls(_dont_call_post_init=True)
+        load_options: dict[str, Any] = {}
+        if (
+            default is None
+            and data is None
+            and _uses_base_cli_construction(cls)
+            and not self._has_subconfigs
+        ):
+            # The stock flat constructor already seeded the live values and
+            # isolated the reset baseline. In particular a factory result is
+            # live state, so carry it into the merge instead of calling it
+            # again before argv recognition or fallback.
+            load_options['_reset'] = False
         next_stacklevel = None if stacklevel is None else stacklevel + 1
         self._load(
             data,
             argv=argv,
-            default=default,
+            default={} if default is None else default,
             strict=strict,
             validate=validate,
             autocomplete=autocomplete,
@@ -1460,6 +1510,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             allow_subconfig_overrides=allow_subconfig_overrides,
             localns=localns,
             stacklevel=next_stacklevel,
+            **load_options,
         )
 
         if isinstance(verbose, str) and verbose == 'auto':
@@ -1869,34 +1920,50 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         else:
             self.__dict__[key] = value
 
-    if TYPE_CHECKING:
+    @classmethod
+    def parse_args(
+        cls: Type[_ConfigT],
+        args: List[str] | None = None,
+        namespace: Any = None,
+    ) -> _ConfigT:
+        """
+        Mimics :meth:`argparse.ArgumentParser.parse_args`.
+        """
+        if namespace is not None:
+            raise NotImplementedError('namespaces are not handled in kwconf')
+        return cls._cli(argv=args, strict=True)
 
-        @classmethod
-        def parse_args(
-            cls: Type[_ConfigT],
-            args: List[str] | None = None,
-            namespace: Any = None,
-        ) -> _ConfigT: ...
-
-        @classmethod
-        def parse_known_args(
-            cls: Type[_ConfigT],
-            args: Sequence[str] | None = None,
-            namespace: Any = None,
-        ) -> _ConfigT: ...
-    else:
-        parse_args = _LazyConfigMethod('parse_args', kind='classmethod')
-        parse_known_args = _LazyConfigMethod(
-            'parse_known_args', kind='classmethod'
-        )
+    @classmethod
+    def parse_known_args(
+        cls: Type[_ConfigT],
+        args: Sequence[str] | None = None,
+        namespace: Any = None,
+    ) -> _ConfigT:
+        """
+        Mimics :meth:`argparse.ArgumentParser.parse_known_args`.
+        """
+        if namespace is not None:
+            raise NotImplementedError('namespaces are not handled in kwconf')
+        return cls._cli(argv=args, strict=False)
 
     _register_main = _LazyConfigMethod('_register_main', kind='classmethod')
 
-    _description = _LazyConfigMethod('_description', kind='property')
+    # These properties are also subclass extension points. Expose their
+    # property semantics to static checkers without loading the cold module.
+    if TYPE_CHECKING:
 
-    _epilog = _LazyConfigMethod('_epilog', kind='property')
+        @property
+        def _description(self) -> Optional[str]: ...
 
-    _prog = _LazyConfigMethod('_prog', kind='property')
+        @property
+        def _epilog(self) -> Optional[str]: ...
+
+        @property
+        def _prog(self) -> Optional[str]: ...
+    else:
+        _description = _LazyConfigMethod('_description', kind='property')
+        _epilog = _LazyConfigMethod('_epilog', kind='property')
+        _prog = _LazyConfigMethod('_prog', kind='property')
 
     _parserkw = _LazyConfigMethod('_parserkw', kind='method')
 
@@ -1928,11 +1995,11 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
 
         @classmethod
         def cls_from_argparse(
-            cls,
+            cls: Type[_ConfigT],
             parser: _argparse_mod.ArgumentParser,
             name: str | None = None,
             description: str | None = None,
-        ) -> type: ...
+        ) -> Type[_ConfigT]: ...
     else:
         port_from_click = _LazyConfigMethod(
             'port_from_click', kind='classmethod'

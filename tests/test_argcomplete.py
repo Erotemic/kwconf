@@ -129,6 +129,28 @@ def test_config_cli_invokes_argcomplete_with_realized_parser(monkeypatch):
     assert seen['mode_choices'] == ('fast', 'safe')
 
 
+def test_config_cli_auto_leaves_argcomplete_unloaded_without_request(
+    monkeypatch,
+):
+    monkeypatch.delenv('_ARGCOMPLETE', raising=False)
+    attempts = []
+    real_import = builtins.__import__
+
+    def record_import(name, *args, **kwargs):
+        if name == 'argcomplete':
+            attempts.append(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', record_import)
+    monkeypatch.setenv('KWCONF_EXPERIMENTAL_FLAT', 'off')
+
+    class Demo(kwconf.Config):
+        value: int = 1
+
+    assert Demo.cli(argv=['--value=2']).value == 2
+    assert attempts == []
+
+
 def test_config_cli_argcomplete_missing_auto_vs_explicit(monkeypatch):
     """'auto' is optional; explicit autocomplete=True must surface ImportError."""
     _block_argcomplete_import(monkeypatch)
@@ -209,13 +231,16 @@ def test_modal_cli_argcomplete_missing_auto_vs_explicit(monkeypatch):
 def test_real_argcomplete_config_options_and_choices(tmp_path):
     """Exercise the real argcomplete protocol against a kwconf Config parser."""
     source = r"""
+        import os
         import kwconf
+
+        os.environ['KWCONF_EXPERIMENTAL_FLAT'] = 'python'
 
         class DemoConfig(kwconf.Config):
             output: str = 'out.txt'
             mode = kwconf.Value('fast', choices=['fast', 'safe'])
 
-        DemoConfig.cli(argv=[], autocomplete=True, special_options=False)
+        DemoConfig.cli(argv=[], autocomplete='auto', special_options=False)
     """
 
     option_results = _run_real_argcomplete_subprocess(

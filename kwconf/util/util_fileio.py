@@ -55,6 +55,8 @@ def open_text_input(
         # The cast keeps the path branch textual: a file object could also
         # satisfy os.PathLike structurally, which leaves the checkers unable
         # to pick between fspath's str and bytes overloads.
+        # Pyrefly already narrows this branch, unlike ty and mypy.
+        # pyrefly: ignore[redundant-cast]
         fspath = os.fspath(cast('str | os.PathLike[str]', path_or_file))
         if not exists(fspath):
             raise FileNotFoundError(f'config file does not exist: {fspath!r}')

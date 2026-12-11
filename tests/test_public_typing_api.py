@@ -8,7 +8,9 @@ from kwconf.config import Config, validate_schema
 
 def test_static_schema_entrypoint_with_validate_field():
     class Options(kwconf.Config):
-        validate: bool = False
+        # The collision is intentional; validate_schema must still be typed.
+        # pyrefly: ignore[bad-override]
+        validate: bool = False  # ty: ignore[incompatible-attribute-override]
         count: int = 1
 
     # These assignments are also static-type regression cases: callers should

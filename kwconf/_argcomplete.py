@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 
 def _complete_fuzzy_candidates(candidates, owners, prefix, *, options=False):
     """Yield (completion, source spelling) pairs without expanding aliases.
@@ -65,6 +67,9 @@ def handle_autocomplete(parser, autocomplete):
     """Run argcomplete, preserving the optional-dependency policy."""
     if not autocomplete:
         return
+    requested = '_ARGCOMPLETE' in os.environ
+    if autocomplete == 'auto' and not requested:
+        return
     try:
         import argcomplete
     except ImportError:
@@ -72,9 +77,7 @@ def handle_autocomplete(parser, autocomplete):
             raise
         return
 
-    import os
-
-    if '_ARGCOMPLETE' not in os.environ:
+    if not requested:
         # Keep the ordinary invocation on argcomplete's no-op fast path.
         argcomplete.autocomplete(parser)
         return

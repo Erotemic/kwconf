@@ -11,7 +11,7 @@ from typing import (
     overload,
 )
 
-from kwconf.util.util_misc import NoParam, copy_value
+from kwconf.util.util_misc import _ATOMIC_IMMUTABLE_TYPES, NoParam, copy_value
 from kwconf.util.util_repr import NiceRepr
 
 
@@ -526,9 +526,13 @@ class _Value(NiceRepr):
             new._value = _FACTORY_UNSET
             runtime_value = self.default_factory()
         else:
-            baseline = copy_value(self.value, context=template_context)
-            new._value = baseline
-            runtime_value = copy_value(baseline, context=runtime_context)
+            baseline = self.value
+            if type(baseline) in _ATOMIC_IMMUTABLE_TYPES:
+                new._value = runtime_value = baseline
+            else:
+                baseline = copy_value(baseline, context=template_context)
+                new._value = baseline
+                runtime_value = copy_value(baseline, context=runtime_context)
         return new, runtime_value
 
     @property

@@ -60,11 +60,14 @@ def test_extended_parse_args_restores_exit_on_error(capsys):
     parser = ExtendedArgumentParser()
     parser.add_argument('--num', type=int)
 
+    def assert_exit_on_error_enabled(parser: argparse.ArgumentParser) -> None:
+        assert parser.exit_on_error is True
+
     parser.parse_args(['--num', '1'])
-    assert parser.exit_on_error is True
+    assert_exit_on_error_enabled(parser)
 
     with pytest.raises(SystemExit):
         parser.parse_args(['--num', 'bad'])
-    assert parser.exit_on_error is True
+    assert_exit_on_error_enabled(parser)
     # And the usage policy actually printed an error message.
     assert 'invalid int value' in capsys.readouterr().err

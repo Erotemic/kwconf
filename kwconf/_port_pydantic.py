@@ -12,7 +12,7 @@ import textwrap
 import types
 import typing
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any
 
 from kwconf.annotations import choices_from_annotation
 from kwconf.config import Config
@@ -413,7 +413,7 @@ class _PydanticSourcePorter:
         for key, template in config_cls.__default__.items():
             if isinstance(template, SubConfig):
                 default = template.value
-                child_cls = (
+                child_cls: type = (
                     default if inspect.isclass(default) else type(default)
                 )
                 if not issubclass(child_cls, Config):
@@ -421,7 +421,6 @@ class _PydanticSourcePorter:
                         f'SubConfig field {key!r} does not reference a Config: '
                         f'{child_cls!r}'
                     )
-                child_cls = cast(type[Config], child_cls)
                 child_spec = self.register(child_cls, hint=key)
                 spec.field_name_map[key] = child_spec.generated_name
         self.class_order.append(config_cls)

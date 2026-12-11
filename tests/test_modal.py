@@ -558,14 +558,15 @@ def test_modal_inherits_explicit_registrations_without_sharing_list():
             calls.append('child')
             return 0
 
-    parent_specs = cast(list[Any], Parent.__subconfigs__)
-    child_specs = cast(list[Any], Child.__subconfigs__)
-    parent_commands = [
-        item.get('command') or item['cls'].__name__ for item in parent_specs
-    ]
-    child_commands = [
-        item.get('command') or item['cls'].__name__ for item in child_specs
-    ]
+    def command_names(specs: list[Any]) -> list[str]:
+        names = []
+        for item in specs:
+            assert isinstance(item, dict)
+            names.append(item.get('command') or item['cls'].__name__)
+        return names
+
+    parent_commands = command_names(Parent.__subconfigs__)
+    child_commands = command_names(Child.__subconfigs__)
     assert parent_commands == ['ListedCommand', 'registered']
     assert child_commands == ['ListedCommand', 'registered', 'child']
 

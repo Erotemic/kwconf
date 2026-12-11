@@ -119,3 +119,38 @@ def test_class_namespace_annotations_without_future_import():
     config = namespace['C'].cli(argv=['--count=12'])
     assert type(config.count) is int
     assert config.count == 12
+
+
+def test_simple_builtin_annotation_lookup_preserves_scope(monkeypatch):
+    import builtins
+    import sys
+    import types
+
+    module = types.ModuleType('_kwconf_annotation_scope_test')
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    namespace = {'__module__': module.__name__}
+    assert ann.resolve_annotation('int', namespace) is int
+    module.int = str
+    assert ann.resolve_annotation('int', namespace) is str
+    namespace['int'] = None
+    assert ann.resolve_annotation('int', namespace) is None
+    del namespace['int']
+    del module.int
+    module.__builtins__ = {'int': float}
+    assert ann.resolve_annotation('int', namespace) is float
+    module.__builtins__ = builtins
+    assert ann.resolve_annotation('int', namespace) is int
+
+    # Non-name expressions must still use the original resolver; no cached
+    # globals may hide a binding changed by an earlier annotation.
+    def change():
+        module.int = complex
+        return str
+
+    module.change = change
+    assert ann.resolve_annotations(
+        {'a': 'change()', 'b': 'int'}, namespace
+    ) == {
+        'a': str,
+        'b': complex,
+    }

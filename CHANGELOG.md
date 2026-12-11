@@ -3,7 +3,56 @@ We [keep a changelog](https://keepachangelog.com/en/1.0.0/).
 We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## Version 0.12.1 - Unreleased
+## Version 0.12.2 - Unreleased
+
+### Added
+
+* Developer-only, opt-in minimal flat CLI recognition experiment with Python,
+  independent C and no_std Rust ABI3 controls. Canonical argparse remains the
+  default; no native extension is packaged or released. See
+  `dev/flat_native/README.md`.
+* Include Python 3.15 in the supported Python versions and CI matrix.
+* Check the package and downstream typing contracts with Pyrefly alongside ty.
+* Preserve the calling configuration subclass in the static return type of
+  `Config.cls_from_argparse`.
+
+### Changed
+
+* The ordinary flat `Config.cli()` lifecycle reuses the live defaults from
+  construction, including factory outputs. Existing instances and custom or
+  nested initialization retain their reset behavior.
+* Keep `Config.parse_args()` and `Config.parse_known_args()` independent of
+  cold serialization and code generation helpers.
+* Defer importing argcomplete in automatic mode until a shell completion
+  request is active. Explicit completion and rich help retain their normal
+  parser integration.
+
+* Reduce one-shot CLI initialization work: keep load/argv merge independent
+  of unrelated cold Config methods, resolve common deferred builtin annotation
+  names without repeated eval, and avoid redundant immutable default copies.
+  Keep real typing metadata and the existing parser/validation contract.
+* Compare cold-only CLI launches against a separate baseline checkout using
+  identical bytecode preparation and native binaries; report separate
+  diagnostic phase/import traces rather than repeated-parse throughput.
+* Reduce the GitHub Actions wheel-test matrix on macOS and Windows to the
+  oldest and newest supported CPython versions, while retaining every
+  supported CPython version on Linux.
+
+### Fixed
+
+* Keep custom parser settings and percent-formatted help on the canonical
+  path of the flat experiment so parser-build diagnostics and callbacks are
+  preserved across argparse versions. Support implicit builtin inference for
+  unannotated fields and `Any` while honoring explicit parser registry entries.
+* Use interpreter-owned reference count operations in the experimental C
+  scanner so a cp310-abi3 build with newer headers works on older interpreters.
+
+* Preserve the read-only property types of `Config._description`, `_epilog`,
+  and `_prog` for static analysis, so downstream subclasses can override them
+  without false property-override errors. Keep their runtime loading lazy.
+
+
+## Version 0.12.1 - Released 2026-12-01
 
 ### Added
 
