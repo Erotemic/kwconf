@@ -71,7 +71,7 @@ no argcomplete request is active. Explicit completion stays canonical.
 This is a deliberately conservative first slice, not a claim of complete
 argparse equivalence or an invitation to enable the backend by default.
 
-## Build and run
+## Historical round 1 build and measurement (retained for reproducibility)
 
 Requires Python, Cargo/rustc, a C compiler, binutils, pytest, and abi3audit.
 The source-lock dependency preparation is exact and isolated from the Cargo
@@ -97,26 +97,41 @@ for backend in rust c rust-std; do
         python -m pytest -q -o addopts='' tests/test_flat_experiment.py \
         || break
 done
-python dev/flat_native/benchmark.py --variant "rust=$run/rust" \
+python dev/flat_native/cold_start.py --variant "rust=$run/rust" \
     --variant "rust-std=$run/rust-std" --variant "c=$run/c" \
-    --require-audit --trials 31 --warm-trials 7 --loops 2000 \
-    --output "$run/results.json"
+    --require-audit --trials 51 --profile-imports \
+    --output "$run/cold-start.json"
 ```
 
-Each subprocess checks the actual loaded module, exact binary hash/build
-source, implementation marker, ABI marker, output parity, successful native
-hits and zero fallback for the sample. The report separates first parse,
-whole process, full warm lifecycle, direct import, schema compilation,
-recognition and conversion with/without precompiled schema. Each cold sample
-is one fresh interpreter with site initialization disabled and common example
-imports before the internal timer. Whole-process time includes the benchmark
-worker's common overhead. No warmed first parse is mislabeled as cold.
+## Primary metric: one-shot CLI latency
 
-`argparse` full-lifecycle measurements construct a parser each time, like
-`examples/09_argparse_comparison.py`; separate prebuilt-parser measurements
-provide the appropriate warm comparison. Precompiled experimental plan and
-coercion excludes schema build, config reset, validation, merge and post-init.
-It is a microbenchmark, not a claim of full lifecycle superiority.
+The sole optimization objective is elapsed wall-clock time from launching
+Python to the first return from the public parsing API. Every observation runs
+an actual direct CLI script in a separate process, with ordinary site startup
+by default. Schema declaration, construction, imports, native extension loading,
+parsing, and configuration initialization/validation are all charged. The
+child records the monotonic timestamp immediately upon return, before converting
+the result to a dict, emitting JSON, validating backend identity, or shutting
+down. The parent uses the same system-wide clock. There is no warmed parser,
+repeated parse, or amortization. The benchmark does not flush filesystem caches;
+this measures a fresh process, not a cold disk. Bytecode reads are allowed and
+writes disabled to avoid altering the checkout during the comparison.
+
+Two workloads: a three-option CLI and the exact parser definitions and sample
+argv from `examples/09_argparse_comparison.py`. Every round randomizes the
+implementation order. Results must be equivalent; every experimental invocation
+must hit exactly once with no fallback and no argparse import. Native binary
+identity, source hash and ABI audit checks are retained. The report includes raw
+samples, median/MAD, per-round differences and win counts versus argparse and
+experimental Python. The optional importtime traces come from separate fresh
+processes and distinguish imports before and after the parse-return marker;
+those traced timings do not enter the comparison. Use `--no-site` only as a
+separate diagnostic, not the primary measurement.
+
+The older `benchmark.py` is retained for historical diagnostic reproducibility,
+not as a decision metric. Its first-parse timer excludes helper imports, and its
+whole-process measurement includes reporting and exit. Repeated-parse results
+are not relevant to this campaign.
 
 ## Local evidence (CPython 3.13.5, Linux container)
 
@@ -145,15 +160,66 @@ abi3audit and Ruff. Rust compilation, strict independent ABI3 audit and
 same-binary cross-minor tests must run on the developer machine. No native
 release work has been started.
 
-## Next gate
+## Current gate: cold startup only
 
-First establish Rust size/import and end-to-end latency relative to the C,
-std-Rust and Python controls. If the scanner is not a clear benefit for one
-shot CLIs, don't load it merely to claim a native implementation. The next
-substantial opportunity is schema construction: move stable metadata into a
-cheap immutable plan with explicit invalidation, or fuse recognition with
-safe builtin coercion while retaining Python's exact semantics. Do not add
-Clap/completion/router/config-file parsing or an allocator until measured
-workloads justify it. Preserve ABI3, canonical fallback, default-factory and
-provenance semantics. Consider a shared recognition contract with kwconf-rs
-later, without forcing the standalone crate's dependencies into Python.
+The only ranking metric is launch to return from the first public parsing API.
+The earlier benchmark.py and the table above are retained as historical
+experiment evidence, not an optimization target. Do not run repeated-parse
+or precompiled-schema microbenchmarks to choose the next implementation.
+
+Round 1 on toothbrush established a 9,160-byte no_std Rust scanner, with no
+DT_NEEDED entries and a passing strict ABI3 audit. The historical internal
+first-parse medians were argparse 3.672 ms, experimental Python 2.672 ms,
+no_std Rust 2.768 ms, std Rust 2.790 ms, and C 2.728 ms. Those timings
+exclude some helper initialization; they are not launch-to-parse times.
+No clear native cold-start advantage over Python has been established.
+
+Round 2 leaves the native scanner and protocol unchanged. It moves load and
+_read_argv into _config_load.py, leaving their docstrings and canonical merge
+logic intact. Successful flat parsing no longer needs _config_cold or its
+text helpers. Deferred builtin annotation names use a direct lookup with
+class/module/builtin precedence; other expressions and custom builtins retain
+the original evaluator. Immutable defaults avoid redundant copy helper calls,
+while mutable baselines, factory invocations, provenance and validation keep
+their existing behavior. Runtime typing metadata remains real: eliminating
+its import altogether would require a separate API/contract decision, not a
+fake TypeVar or an import-order-dependent overload registration workaround.
+
+These are conservative first-use changes, not a demonstrated speedup on
+hardware. The native source and binary protocol are unchanged. The Python
+backend and the same qualified Rust/C binaries can be compared before/after.
+
+
+## Round 2: matched before/after cold measurement
+
+Before applying round 2, save an independent snapshot of the round 1 package
+(including any uncommitted overlay changes). The `--baseline` argument points
+at a directory containing `kwconf/`. The harness copies both packages to a
+temporary directory and precompiles their bytecode identically by default.
+It does not pre-import either package in a measured child, warm the parser,
+or change the source checkout. For a separate source-only diagnostic use
+`--bytecode source`; `--bytecode existing` retains each checkout's cache
+state and is unsuitable for comparing unequal cache histories.
+
+```bash
+run="$HOME/kwconf-benchmarks/toothbrush-3.13.13/flat-20261210-201546"
+before=$(mktemp -d "$run/before-round2.XXXXXX")
+cp -a kwconf "$before/"
+# Apply the round 2 overlay here.
+python dev/flat_native/cold_start.py \
+    --baseline "$before" \
+    --variant "rust=$run/rust" \
+    --variant "rust-std=$run/rust-std" \
+    --variant "c=$run/c" \
+    --require-audit --trials 51 --profile-imports \
+    --output "$run/round2-cold-start.json"
+```
+
+The `before-*` rows are the same direct CLI program using the previous
+package. Only the package revision changes; native variants load the same
+hash-checked ABI3 library. The reports store raw paired samples, both source
+identities, scripts, parity checks, and paired differences from argparse
+and the previous revision. The additional diagnostic process for each row
+records package import, lazy API realization, schema declaration, and first
+parse phases and a separate import trace. These instrumented runs never
+contribute to the ranking. Site initialization is enabled by default.

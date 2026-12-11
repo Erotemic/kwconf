@@ -105,7 +105,7 @@ from kwconf.annotations import (
 from kwconf.annotations import (
     value_matches_annotation as _value_matches_annotation,
 )
-from kwconf.util.util_misc import copy_value, iterable
+from kwconf.util.util_misc import _ATOMIC_IMMUTABLE_TYPES, copy_value, iterable
 from kwconf.util.util_repr import NiceRepr
 from kwconf.value import _Value as Value
 
@@ -185,7 +185,12 @@ class _LazyConfigFunction:
     def _resolve(self):
         func = self._resolved
         if func is None:
-            module = __import__('kwconf._config_cold', fromlist=[self.name])
+            module_name = (
+                'kwconf._config_load'
+                if self.name in ('load', '_read_argv')
+                else 'kwconf._config_cold'
+            )
+            module = __import__(module_name, fromlist=[self.name])
             func = getattr(module, self.name)
             self._resolved = func
         return func
@@ -408,7 +413,6 @@ def _maybe_apply_annotation_to_value(key, value, annotations):
         # "user gave type=" (which would route coercion through the legacy
         # smartcast path instead of the annotation-gated 'auto' default).
         new_value.type = runtime_type
-        new_value.parsekw = dict(new_value.parsekw)
         new_value.parsekw['type'] = runtime_type
     new_value._annotation = annotation
     return new_value
@@ -1141,11 +1145,14 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         ``kwconf.subconfig`` while retaining normal ``isinstance``-free behavior
         for actual SubConfig instances.
         """
-        self._subconfig_meta = {
-            key: template
-            for key, template in self._default.items()
-            if _is_subconfig(template)
-        }
+        if sys.modules.get('kwconf.subconfig') is None:
+            self._subconfig_meta = {}
+        else:
+            self._subconfig_meta = {
+                key: template
+                for key, template in self._default.items()
+                if _is_subconfig(template)
+            }
         self._has_subconfigs = bool(self._subconfig_meta)
 
     def _reset_data_from_defaults(
@@ -1166,10 +1173,14 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
                     # construction invokes default_factory for each instance.
                     values[key] = template.default_factory()
                 else:
-                    values[key] = copy_value(
-                        template.value,
-                        context=f'reset baseline for field {key!r}',
-                    )
+                    baseline = template.value
+                    if type(baseline) in _ATOMIC_IMMUTABLE_TYPES:
+                        values[key] = baseline
+                    else:
+                        values[key] = copy_value(
+                            baseline,
+                            context=f'reset baseline for field {key!r}',
+                        )
             else:
                 values[key] = copy_value(
                     template, context=f'reset baseline for field {key!r}'

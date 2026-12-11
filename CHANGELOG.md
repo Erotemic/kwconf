@@ -18,6 +18,13 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+* Reduce one-shot CLI initialization work: keep load/argv merge independent
+  of unrelated cold Config methods, resolve common deferred builtin annotation
+  names without repeated eval, and avoid redundant immutable default copies.
+  Keep real typing metadata and the existing parser/validation contract.
+* Compare cold-only CLI launches against a separate baseline checkout using
+  identical bytecode preparation and native binaries; report separate
+  diagnostic phase/import traces rather than repeated-parse throughput.
 * Reduce the GitHub Actions wheel-test matrix on macOS and Windows to the
   oldest and newest supported CPython versions, while retaining every
   supported CPython version on Linux.

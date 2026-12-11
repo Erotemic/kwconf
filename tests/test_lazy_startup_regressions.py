@@ -277,3 +277,35 @@ assert 'kwconf._config_cold' in sys.modules
         cwd=REPO_DPATH,
         check=True,
     )
+
+
+def test_first_flat_parse_keeps_unrelated_cold_methods_unloaded():
+    code = r'''
+from __future__ import annotations
+import os
+import sys
+os.environ['KWCONF_EXPERIMENTAL_FLAT'] = 'python'
+os.environ.pop('_ARGCOMPLETE', None)
+import kwconf
+class Demo(kwconf.Config):
+    x: int = 1
+    enabled = kwconf.Flag(False)
+config = Demo.cli(argv=['--x=3', '--enabled'], autocomplete=False)
+assert config.x == 3 and config.enabled is True
+assert 'kwconf._config_load' in sys.modules
+assert 'kwconf._config_cold' not in sys.modules
+assert 'kwconf.util.util_text' not in sys.modules
+assert 'argparse' not in sys.modules
+assert 'typing' in sys.modules  # real runtime metadata remains supported
+import typing
+from kwconf.config import _ConfigT
+assert typing.get_type_hints(Demo.load)['return'] is _ConfigT
+if hasattr(typing, 'get_overloads'):
+    assert len(typing.get_overloads(kwconf.Value)) == 2
+from kwconf import _config_cold, _config_load
+assert _config_cold.load is _config_load.load
+assert _config_cold._read_argv is _config_load._read_argv
+assert config.argparse().parse_args(['--x=4']).x == 4
+'''
+    subprocess.run([sys.executable, '-S', '-c', code], cwd=REPO_DPATH,
+                   check=True)
