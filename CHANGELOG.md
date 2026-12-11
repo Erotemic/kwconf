@@ -31,6 +31,13 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+* Keep custom parser settings and percent-formatted help on the canonical
+  path of the flat experiment so parser-build diagnostics and callbacks are
+  preserved across argparse versions. Support implicit builtin inference for
+  unannotated fields and `Any` while honoring explicit parser registry entries.
+* Use interpreter-owned reference count operations in the experimental C
+  scanner so a cp310-abi3 build with newer headers works on older interpreters.
+
 * Preserve the read-only property types of `Config._description`, `_epilog`,
   and `_prog` for static analysis, so downstream subclasses can override them
   without false property-override errors. Keep their runtime loading lazy.
