@@ -123,9 +123,8 @@ def test_kwconf_ordinary_fields_share_one_argparse_action_class():
     }
     assert type(actions['count']) is value_mod._SmartParseAction
     assert type(actions['name']) is value_mod._SmartParseAction
-    assert (
-        getattr(actions['count'], '_kwconf_template')
-        is not getattr(actions['name'], '_kwconf_template')
+    assert getattr(actions['count'], '_kwconf_template') is not getattr(
+        actions['name'], '_kwconf_template'
     )
     # The shared action's public ``type`` callable must not point back to the
     # action itself. argparse includes ``type`` in Action.__repr__, so a bound

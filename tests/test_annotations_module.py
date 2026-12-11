@@ -140,6 +140,7 @@ def test_simple_builtin_annotation_lookup_preserves_scope(monkeypatch):
     assert ann.resolve_annotation('int', namespace) is float
     module.__builtins__ = builtins
     assert ann.resolve_annotation('int', namespace) is int
+
     # Non-name expressions must still use the original resolver; no cached
     # globals may hide a binding changed by an earlier annotation.
     def change():
@@ -147,6 +148,9 @@ def test_simple_builtin_annotation_lookup_preserves_scope(monkeypatch):
         return str
 
     module.change = change
-    assert ann.resolve_annotations({'a': 'change()', 'b': 'int'}, namespace) == {
-        'a': str, 'b': complex,
+    assert ann.resolve_annotations(
+        {'a': 'change()', 'b': 'int'}, namespace
+    ) == {
+        'a': str,
+        'b': complex,
     }

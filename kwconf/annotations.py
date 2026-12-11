@@ -178,10 +178,22 @@ def annotation_eval_context(namespace=None):
     return module_globals, localns
 
 
-_SIMPLE_BUILTIN_NAMES = frozenset({
-    'bool', 'int', 'float', 'complex', 'str', 'bytes', 'object',
-    'list', 'tuple', 'dict', 'set', 'frozenset',
-})
+_SIMPLE_BUILTIN_NAMES = frozenset(
+    {
+        'bool',
+        'int',
+        'float',
+        'complex',
+        'str',
+        'bytes',
+        'object',
+        'list',
+        'tuple',
+        'dict',
+        'set',
+        'frozenset',
+    }
+)
 _UNRESOLVED_NAME = object()
 
 
@@ -209,7 +221,9 @@ def _resolve_simple_builtin_name(name, namespace):
             if name in globalns:
                 return globalns[name]
             builtin_scope = globalns.get('__builtins__', builtins)
-            if builtin_scope is not builtins and builtin_scope is not vars(builtins):
+            if builtin_scope is not builtins and builtin_scope is not vars(
+                builtins
+            ):
                 return _UNRESOLVED_NAME
     return getattr(builtins, name, _UNRESOLVED_NAME)
 
