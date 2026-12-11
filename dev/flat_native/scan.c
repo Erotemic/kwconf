@@ -1,6 +1,8 @@
 /* Independent C Limited API reference for the Rust recognition protocol.
  * Only exact immutable argv strings, a local option map, and Python-owned
- * output objects. No custom Python conversions or configuration mutation. */
+ * output objects. No custom Python conversions or configuration mutation.
+ * Use Stable ABI refcount functions throughout so ownership operations follow
+ * the running interpreter even when built with newer headers. */
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #include <string.h>
@@ -22,7 +24,7 @@ static int text(PyObject *obj, const char **p, Py_ssize_t *n) {
 static int lookup(PyObject *options, PyObject *name, PyObject **desc) {
     *desc = PyDict_GetItemWithError(options, name);
     if (!*desc) return PyErr_Occurred() ? ERROR : MISS;
-    Py_INCREF(*desc);
+    Py_IncRef(*desc);
     return 0;
 }
 
@@ -40,7 +42,7 @@ static int emit(PyObject *plan, PyObject *desc, PyObject *value) {
     PyObject *row = PyTuple_Pack(2, desc, value);
     if (!row) return ERROR;
     int rc = PyList_Append(plan, row);
-    Py_DECREF(row);
+    Py_DecRef(row);
     return rc;
 }
 
@@ -68,10 +70,10 @@ static int recognize(PyObject *options, PyObject *argv, int clusters, PyObject *
         Py_ssize_t name_len = eq ? eq - p : n;
         PyObject *name = eq ? PyUnicode_FromStringAndSize(p, name_len) : token;
         if (!name) return ERROR;
-        if (!eq) Py_INCREF(name);
+        if (!eq) Py_IncRef(name);
         PyObject *desc = NULL;
         rc = lookup(options, name, &desc);
-        Py_DECREF(name);
+        Py_DecRef(name);
         if (rc == ERROR) return rc;
         if (rc == 0) {
             long long op;
@@ -86,19 +88,19 @@ static int recognize(PyObject *options, PyObject *argv, int clusters, PyObject *
                     if (i >= count) rc = MISS;
                     else {
                         raw = PyTuple_GetItem(argv, i);
-                        Py_INCREF(raw);
+                        Py_IncRef(raw);
                         const char *v; Py_ssize_t size;
                         rc = text(raw, &v, &size);
                         if (!rc && size && v[0] == '-') rc = MISS;
                     }
                 }
                 if (!rc) rc = emit(plan, desc, raw);
-                Py_XDECREF(raw);
+                Py_DecRef(raw);  /* Accepts NULL on an allocation failure or miss. */
             } else if (!rc) {
                 rc = eq ? MISS : next_option(argv, i+1, count);
                 if (!rc) rc = emit(plan, desc, Py_None);
             }
-            Py_DECREF(desc);
+            Py_DecRef(desc);
             if (rc) return rc;
         } else {
             if (!clusters || eq || name_len <= 2 || p[1] == '-') return MISS;
@@ -110,12 +112,12 @@ static int recognize(PyObject *options, PyObject *argv, int clusters, PyObject *
                 name = PyUnicode_FromStringAndSize(short_name, 2);
                 if (!name) return ERROR;
                 rc = lookup(options, name, &desc);
-                Py_DECREF(name);
+                Py_DecRef(name);
                 if (rc) return rc;
                 long long op;
                 rc = opcode(desc, &op);
                 if (!rc) rc = op == 0 ? MISS : emit(plan, desc, Py_None);
-                Py_DECREF(desc);
+                Py_DecRef(desc);
                 if (rc) return rc;
             }
         }
@@ -136,8 +138,13 @@ static PyObject *scan(PyObject *self, PyObject *args) {
     if (!plan) return NULL;
     int rc = recognize(options, argv, flag == Py_True, plan);
     if (!rc) return plan;
-    Py_DECREF(plan);
-    if (rc == MISS) { Py_RETURN_NONE; }
+    Py_DecRef(plan);
+    if (rc == MISS) {
+        /* Use the running interpreter's refcount functions. Recent headers'
+         * macros can treat None as immortal even on older ABI3 runtimes. */
+        Py_IncRef(Py_None);
+        return Py_None;
+    }
     return NULL;
 }
 
