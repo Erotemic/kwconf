@@ -23,6 +23,9 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   nested initialization retain their reset behavior.
 * Keep `Config.parse_args()` and `Config.parse_known_args()` independent of
   cold serialization and code generation helpers.
+* Defer importing argcomplete in automatic mode until a shell completion
+  request is active. Explicit completion and rich help retain their normal
+  parser integration.
 
 * Reduce one-shot CLI initialization work: keep load/argv merge independent
   of unrelated cold Config methods, resolve common deferred builtin annotation

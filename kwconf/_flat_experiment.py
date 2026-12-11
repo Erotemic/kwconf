@@ -237,7 +237,7 @@ def scan_python(options, argv, clusters):
                 token.encode('utf8')
             except UnicodeEncodeError:
                 return None
-    plan = []
+    plan: list[tuple[tuple[str, int], str | None]] = []
     index = 0
     while index < len(argv):
         token = argv[index]

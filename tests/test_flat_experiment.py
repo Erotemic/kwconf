@@ -367,3 +367,30 @@ def test_explicit_registry_auto_can_be_overridden(mode, monkeypatch):
     assert result == {'value': 'custom:3', 'inferred': 4}
     assert calls == ['3']
     assert flat.MISSES == before + 1
+
+
+def test_colorized_help_delegates_with_identical_output(
+    mode, monkeypatch, capsys
+):
+    pytest.importorskip('rich_argparse')
+    from kwconf import argparse_ext
+
+    if argparse_ext.KWCONF_NORICH:
+        pytest.skip('rich formatter disabled in this environment')
+    monkeypatch.setenv('FORCE_COLOR', '1')
+    monkeypatch.delenv('NO_COLOR', raising=False)
+
+    class ColorSample(Sample):
+        """Prepare an input."""
+
+        __epilog__ = 'Contact support for help.'
+
+    def help_text(selected):
+        with pytest.raises(SystemExit) as exc:
+            parse(monkeypatch, selected, ColorSample, ['--help'])
+        assert exc.value.code == 0
+        return capsys.readouterr().out
+
+    expected = help_text('off')
+    assert '\x1b[' in expected
+    assert help_text(mode) == expected
