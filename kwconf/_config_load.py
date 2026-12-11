@@ -3,6 +3,7 @@
 A successful flat parse needs these two methods but not argparse construction,
 code generation, serialization, or the remaining lazy Config descriptors.
 """
+
 from __future__ import annotations
 
 import os
@@ -11,10 +12,10 @@ from typing import Any, Dict, Mapping, Sequence
 
 from kwconf.config import (
     ConfigData,
-    _ConfigT,
     _codeblock,
     _coerce_argv_common,
     _coerce_data_to_dict,
+    _ConfigT,
     _diagnostic_enabled,
     _normalize_validation_mode,
     _structural_validation_mode,
@@ -409,8 +410,14 @@ def _read_argv(
     # Explicit developer-only opt-in. Do not import the experiment, probe an
     # extension, or change completion/help semantics in the ordinary backend.
     mode = os.environ.get('KWCONF_EXPERIMENTAL_FLAT')
-    if (mode and mode != 'off' and not has_subconfigs and not special_options
-            and autocomplete in (False, 'auto') and '_ARGCOMPLETE' not in os.environ):
+    if (
+        mode
+        and mode != 'off'
+        and not has_subconfigs
+        and not special_options
+        and autocomplete in (False, 'auto')
+        and '_ARGCOMPLETE' not in os.environ
+    ):
         from kwconf._flat_experiment import try_parse
 
         parse_result = try_parse(self, argv, mode)

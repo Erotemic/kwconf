@@ -949,6 +949,35 @@ class MetaConfig(_ABCMeta):
         return cls
 
 
+# Overrides of these hooks can create or reset state that differs from the
+# ordinary constructor's freshly materialized baseline.
+_CLI_CONSTRUCTION_HOOKS = frozenset(
+    {
+        '__new__',
+        '__init__',
+        '__getattribute__',
+        '__getattr__',
+        '__setattr__',
+        '_init_state',
+        '_load',
+        '_reset_data_from_defaults',
+        '_index_subconfigs',
+    }
+)
+
+
+def _uses_base_cli_construction(cls: type[Config]) -> bool:
+    """Check construction hooks without invoking subclass descriptors."""
+    if type(cls) is not MetaConfig:
+        return False
+    for base in cls.__mro__:
+        if base is Config:
+            return True
+        if _CLI_CONSTRUCTION_HOOKS.intersection(vars(base)):
+            return False
+    return False
+
+
 class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
     """
     Primary configuration base class for kwconf.
@@ -1452,17 +1481,27 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             print(f'[kwconf] Call {cls.__name__}.cli argv={argv!r}')
         if argv is None:
             argv = True  # parse sys.argv by default
-        if default is None:
-            default = {}
         # Two-phase init: construct with __post_init__ deferred, then run it
         # exactly once at the end of load() after every source is merged
         # (otherwise it would fire on the empty instance and again post-load).
         self = cls(_dont_call_post_init=True)
+        load_options: dict[str, Any] = {}
+        if (
+            default is None
+            and data is None
+            and _uses_base_cli_construction(cls)
+            and not self._has_subconfigs
+        ):
+            # The stock flat constructor already seeded the live values and
+            # isolated the reset baseline. In particular a factory result is
+            # live state, so carry it into the merge instead of calling it
+            # again before argv recognition or fallback.
+            load_options['_reset'] = False
         next_stacklevel = None if stacklevel is None else stacklevel + 1
         self._load(
             data,
             argv=argv,
-            default=default,
+            default={} if default is None else default,
             strict=strict,
             validate=validate,
             autocomplete=autocomplete,
@@ -1471,6 +1510,7 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
             allow_subconfig_overrides=allow_subconfig_overrides,
             localns=localns,
             stacklevel=next_stacklevel,
+            **load_options,
         )
 
         if isinstance(verbose, str) and verbose == 'auto':
@@ -1880,26 +1920,31 @@ class Config(NiceRepr, _ABCMapping, metaclass=MetaConfig):
         else:
             self.__dict__[key] = value
 
-    if TYPE_CHECKING:
+    @classmethod
+    def parse_args(
+        cls: Type[_ConfigT],
+        args: List[str] | None = None,
+        namespace: Any = None,
+    ) -> _ConfigT:
+        """
+        Mimics :meth:`argparse.ArgumentParser.parse_args`.
+        """
+        if namespace is not None:
+            raise NotImplementedError('namespaces are not handled in kwconf')
+        return cls._cli(argv=args, strict=True)
 
-        @classmethod
-        def parse_args(
-            cls: Type[_ConfigT],
-            args: List[str] | None = None,
-            namespace: Any = None,
-        ) -> _ConfigT: ...
-
-        @classmethod
-        def parse_known_args(
-            cls: Type[_ConfigT],
-            args: Sequence[str] | None = None,
-            namespace: Any = None,
-        ) -> _ConfigT: ...
-    else:
-        parse_args = _LazyConfigMethod('parse_args', kind='classmethod')
-        parse_known_args = _LazyConfigMethod(
-            'parse_known_args', kind='classmethod'
-        )
+    @classmethod
+    def parse_known_args(
+        cls: Type[_ConfigT],
+        args: Sequence[str] | None = None,
+        namespace: Any = None,
+    ) -> _ConfigT:
+        """
+        Mimics :meth:`argparse.ArgumentParser.parse_known_args`.
+        """
+        if namespace is not None:
+            raise NotImplementedError('namespaces are not handled in kwconf')
+        return cls._cli(argv=args, strict=False)
 
     _register_main = _LazyConfigMethod('_register_main', kind='classmethod')
 

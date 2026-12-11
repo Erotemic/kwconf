@@ -14,15 +14,14 @@ from typing import (
     Any,
     Dict,
     Iterable,
-    List,
     Mapping,
     Optional,
-    Sequence,
     Type,
     cast,
 )
 
-from kwconf._config_load import _read_argv as _read_argv, load as load
+from kwconf._config_load import _read_argv as _read_argv
+from kwconf._config_load import load as load
 from kwconf.config import (
     Config,
     _ConfigT,
@@ -221,32 +220,6 @@ def dumps(self, mode: Optional[str] = None) -> str:
     stream = io.StringIO()
     self._dump(stream=stream, mode=mode)
     return stream.getvalue()
-
-
-def parse_args(
-    cls: Type[_ConfigT],
-    args: Optional[List[str]] = None,
-    namespace: Optional[Any] = None,
-) -> _ConfigT:
-    """
-    Mimics :meth:`argparse.ArgumentParser.parse_args`.
-    """
-    if namespace is not None:
-        raise NotImplementedError('namespaces are not handled in kwconf')
-    return cls._cli(argv=args, strict=True)
-
-
-def parse_known_args(
-    cls: Type[_ConfigT],
-    args: Sequence[str] | None = None,
-    namespace: Any = None,
-) -> _ConfigT:
-    """
-    Mimics :meth:`argparse.ArgumentParser.parse_known_args`.
-    """
-    if namespace is not None:
-        raise NotImplementedError('namespaces are not handled in kwconf')
-    return cls._cli(argv=args, strict=False)
 
 
 def _register_main(cls, func):

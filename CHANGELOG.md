@@ -18,6 +18,12 @@ We aim to adhere to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+* The ordinary flat `Config.cli()` lifecycle reuses the live defaults from
+  construction, including factory outputs. Existing instances and custom or
+  nested initialization retain their reset behavior.
+* Keep `Config.parse_args()` and `Config.parse_known_args()` independent of
+  cold serialization and code generation helpers.
+
 * Reduce one-shot CLI initialization work: keep load/argv merge independent
   of unrelated cold Config methods, resolve common deferred builtin annotation
   names without repeated eval, and avoid redundant immutable default copies.

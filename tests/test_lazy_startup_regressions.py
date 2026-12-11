@@ -280,7 +280,7 @@ assert 'kwconf._config_cold' in sys.modules
 
 
 def test_first_flat_parse_keeps_unrelated_cold_methods_unloaded():
-    code = r'''
+    code = r"""
 from __future__ import annotations
 import os
 import sys
@@ -306,6 +306,33 @@ from kwconf import _config_cold, _config_load
 assert _config_cold.load is _config_load.load
 assert _config_cold._read_argv is _config_load._read_argv
 assert config.argparse().parse_args(['--x=4']).x == 4
-'''
-    subprocess.run([sys.executable, '-S', '-c', code], cwd=REPO_DPATH,
-                   check=True)
+"""
+    subprocess.run(
+        [sys.executable, '-S', '-c', code], cwd=REPO_DPATH, check=True
+    )
+
+
+def test_argparse_style_config_entry_points_keep_cold_helpers_unloaded():
+    code = r"""
+import os
+import sys
+os.environ['KWCONF_EXPERIMENTAL_FLAT'] = 'python'
+os.environ.pop('_ARGCOMPLETE', None)
+import kwconf
+class Demo(kwconf.Config):
+    x: int = 1
+assert Demo.ENTRY_POINT(['--x=3']).x == 3
+assert 'argparse' not in sys.modules
+assert 'kwconf._config_cold' not in sys.modules
+"""
+    for entry_point in ('parse_args', 'parse_known_args'):
+        subprocess.run(
+            [
+                sys.executable,
+                '-S',
+                '-c',
+                code.replace('ENTRY_POINT', entry_point),
+            ],
+            cwd=REPO_DPATH,
+            check=True,
+        )

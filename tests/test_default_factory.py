@@ -130,3 +130,49 @@ def test_noncopyable_factory_output_is_supported_and_recreated_on_reset():
     cfg.load(argv=False)
     assert len(calls) == 2
     assert cfg.lock is not first
+
+
+def test_single_cli_factory_invocation_with_recognition_or_fallback(
+    monkeypatch,
+):
+    import pytest
+
+    calls = []
+
+    def make_seed():
+        calls.append(len(calls) + 1)
+        return calls[-1]
+
+    class Demo(kwconf.Config):
+        seed: int = kwconf.Value(default_factory=make_seed)
+        workers: int = 2
+
+    for mode, argv in [
+        ('off', ['--workers=3']),
+        ('python', ['--workers=3']),
+        ('python', ['--work=3']),  # canonical abbreviation
+    ]:
+        monkeypatch.setenv('KWCONF_EXPERIMENTAL_FLAT', mode)
+        cfg = Demo.cli(argv=argv, autocomplete=False)
+        assert cfg.seed == len(calls)
+        assert cfg.workers == 3
+    assert calls == [1, 2, 3]
+
+    with pytest.raises(SystemExit):
+        Demo.cli(argv=['--unknown'], autocomplete=False)
+    assert calls == [1, 2, 3, 4]
+
+
+def test_cli_retains_custom_initialization_and_reset(monkeypatch):
+    class Demo(kwconf.Config):
+        workers: int = 2
+
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.init_ran = True
+            self.workers = 8
+
+    monkeypatch.setenv('KWCONF_EXPERIMENTAL_FLAT', 'python')
+    cfg = Demo.cli(argv=[], autocomplete=False)
+    assert cfg.init_ran is True
+    assert cfg.workers == 2
